@@ -1,6 +1,8 @@
 /** Bindings, vars and secrets available to the Worker. Secrets are set with `wrangler secret put`. */
 export interface Env {
   DB: D1Database;
+  /** Sample images (private bucket, served through /api/images). */
+  IMAGES: R2Bucket;
   APP_ENV: "development" | "production";
   /** Public URL of the API, e.g. https://vivaha-api.<account>.workers.dev */
   BETTER_AUTH_URL: string;

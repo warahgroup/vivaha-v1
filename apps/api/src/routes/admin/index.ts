@@ -10,6 +10,7 @@ import type { AppEnv } from "../../types";
 import { adminCustomerRoutes } from "./customers";
 import { adminManageRoutes } from "./manage";
 import { adminVendorRoutes } from "./vendors";
+import { adminContentRoutes } from "./content";
 
 /** Every /api/admin route sits behind requireAdmin. More screens are added in step 6. */
 export const adminRoutes = new Hono<AppEnv>()
@@ -18,6 +19,7 @@ export const adminRoutes = new Hono<AppEnv>()
   .route("/", adminCustomerRoutes)
   .route("/", adminManageRoutes)
   .route("/", adminVendorRoutes)
+  .route("/", adminContentRoutes)
 
   /** Change a service status. Only admins can; the user gets a notification. */
   .patch("/weddings/:weddingId/services/:slug", async (c) => {

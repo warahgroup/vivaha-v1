@@ -4,6 +4,7 @@ import { PROGRESS_STATUSES, SERVICE_STATUS_LABELS } from "@vivaha/shared";
 import { chats, notifications, planTasks, services } from "../db/schema";
 import { daysUntil, todayIST } from "../lib/dates";
 import type { AppEnv } from "../types";
+import { syncPlan } from "./plan";
 import { getOwnWedding, publicWedding, serviceStatuses } from "./wedding";
 
 const WEDDING_WEEK_DAYS = 7;
@@ -33,6 +34,7 @@ export const dashboardRoutes = new Hono<AppEnv>().get("/", async (c) => {
   }
 
   const today = todayIST();
+  await syncPlan(db, wedding);
   const [svc, recentChats, tasks, unread] = await Promise.all([
     serviceStatuses(db, wedding.id),
     db

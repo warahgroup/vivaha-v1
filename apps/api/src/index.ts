@@ -12,6 +12,12 @@ import { dashboardRoutes } from "./routes/dashboard";
 import { memoryRoutes } from "./routes/memory";
 import { meRoutes } from "./routes/me";
 import { serviceRoutes } from "./routes/services";
+import { contactRoutes } from "./routes/contacts";
+import { imageRoutes } from "./routes/images";
+import { learnRoutes } from "./routes/learn";
+import { notificationRoutes } from "./routes/notifications";
+import { planRoutes } from "./routes/plan";
+import { shareRoutes } from "./routes/share";
 import { weddingRoutes } from "./routes/wedding";
 import type { AppEnv } from "./types";
 
@@ -49,6 +55,12 @@ app.route("/api/wedding", weddingRoutes);
 app.route("/api/dashboard", dashboardRoutes);
 app.route("/api/chats", chatRoutes);
 app.route("/api/memory", memoryRoutes);
+app.route("/api/plan", planRoutes);
+app.route("/api/learn", learnRoutes);
+app.route("/api/contacts", contactRoutes);
+app.route("/api/notifications", notificationRoutes);
+app.route("/api/share", shareRoutes);
+app.route("/api/images", imageRoutes);
 app.route("/api", serviceRoutes);
 app.route("/api/admin", adminRoutes);
 
