@@ -91,6 +91,7 @@ export function LoginSheet({ onClose, reason, returnTo }: { onClose: () => void;
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const needCaptcha = Boolean(config.turnstileSiteKey);
+  const [realLogin, setRealLogin] = useState(false);
 
   async function go() {
     setBusy(true);
@@ -103,7 +104,9 @@ export function LoginSheet({ onClose, reason, returnTo }: { onClose: () => void;
     }
   }
 
-  if (config.demoMode) return <DemoLoginSheet onClose={onClose} />;
+  if (config.demoMode && !realLogin) {
+    return <DemoLoginSheet onClose={onClose} onRealLogin={config.turnstileSiteKey ? () => setRealLogin(true) : undefined} />;
+  }
   return (
     <Sheet title="Continue with Google" onClose={onClose}>
       <p>{reason}</p>
@@ -122,7 +125,7 @@ export function LoginSheet({ onClose, reason, returnTo }: { onClose: () => void;
   );
 }
 
-function DemoLoginSheet({ onClose }: { onClose: () => void }) {
+function DemoLoginSheet({ onClose, onRealLogin }: { onClose: () => void; onRealLogin?: () => void }) {
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -139,7 +142,7 @@ function DemoLoginSheet({ onClose }: { onClose: () => void }) {
   return (
     <Sheet title="Preview login" onClose={onClose}>
       <p>
-        This is a <b>preview</b> of Vivaha with example data. Google login comes later. Chat replies are sample replies until the AI key is added.
+        This is a <b>preview</b> of Vivaha with example data. Chat replies are sample replies until the AI key is added.
       </p>
       <label className="field">
         Preview passcode
@@ -152,6 +155,14 @@ function DemoLoginSheet({ onClose }: { onClose: () => void }) {
       <button className="btn secondary" disabled={!code || busy} onClick={() => go("admin")}>
         Enter as Vivaha admin
       </button>
+      {onRealLogin && (
+        <>
+          <p className="small muted">Or test the real login, the way families will sign in:</p>
+          <button className="btn secondary" onClick={onRealLogin}>
+            Use my real Google account
+          </button>
+        </>
+      )}
     </Sheet>
   );
 }
