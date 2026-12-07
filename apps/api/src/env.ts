@@ -31,6 +31,8 @@ export interface Env {
   BACKUP_WEBHOOK_SECRET?: string;
   /** Turnstile secret. Required in production. */
   TURNSTILE_SECRET?: string;
+  /** Public Turnstile site key (a plain var, not a secret). */
+  TURNSTILE_SITE_KEY?: string;
 }
 
 /** Throws early with a clear message when a required secret is missing. */

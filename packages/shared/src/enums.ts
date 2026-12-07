@@ -116,6 +116,14 @@ export const BUDGET_BANDS = [
 ] as const;
 export type BudgetBand = (typeof BUDGET_BANDS)[number];
 
+export const BUDGET_BAND_LABELS: Record<BudgetBand, string> = {
+  under_3l: "Under ₹3 lakh",
+  "3l_to_5l": "₹3 to 5 lakh",
+  "5l_to_10l": "₹5 to 10 lakh",
+  "10l_to_20l": "₹10 to 20 lakh",
+  above_20l: "Above ₹20 lakh",
+};
+
 /** What the user sees for each lead status: plain words, no jargon. */
 export const LEAD_STATUS_FOR_USER: Record<LeadStatus, string> = {
   new: "Vivaha staff will contact the vendor soon",

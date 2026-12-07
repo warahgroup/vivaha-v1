@@ -25,6 +25,18 @@ const HOUR = 3_600_000;
 const iso = z.string().datetime({ offset: true });
 
 export const adminVendorRoutes = new Hono<AppEnv>()
+  /** All services, active or not, for admin screens. */
+  .get("/services", async (c) => {
+    const rows = await c.get("db").select().from(services).orderBy(services.sort);
+    return c.json({ services: rows });
+  })
+
+  /** Quotes of one lead, including the admin-only amount note. */
+  .get("/leads/:id/quotes", async (c) => {
+    const rows = await c.get("db").select().from(quotes).where(eq(quotes.leadId, c.req.param("id"))).orderBy(desc(quotes.id));
+    return c.json({ quotes: rows });
+  })
+
   // ---------------- Services ----------------
   .post("/services", async (c) => {
     const body = await readBody(c, z.object({ slug: z.string().regex(SERVICE_SLUG_RE), name: z.string().trim().min(1).max(60), sort: z.number().int().optional() }).strict());

@@ -63,8 +63,10 @@ app.route("/api/notifications", notificationRoutes);
 app.route("/api/share", shareRoutes);
 app.route("/api/images", imageRoutes);
 app.route("/api/internal", internalRoutes);
-/** The browser needs the VAPID public key to subscribe to push. */
-app.get("/api/push-key", (c) => c.json({ publicKey: c.env.VAPID_PUBLIC_KEY ?? null }));
+/** Public settings the web app needs: push key and the Turnstile site key (both public by design). */
+app.get("/api/config", (c) =>
+  c.json({ vapidPublicKey: c.env.VAPID_PUBLIC_KEY ?? null, turnstileSiteKey: c.env.TURNSTILE_SITE_KEY ?? null }),
+);
 app.route("/api", serviceRoutes);
 app.route("/api/admin", adminRoutes);
 

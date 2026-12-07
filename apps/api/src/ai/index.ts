@@ -1,4 +1,5 @@
 import { ConfigError, requireSecret, type Env } from "../env";
+import { demoProvider } from "./demo";
 import { geminiProvider } from "./gemini";
 import type { AiProvider } from "./provider";
 
@@ -11,6 +12,10 @@ export function setAiProviderForTests(p: AiProvider | null) {
 
 export function getAi(env: Env): AiProvider {
   if (override) return override;
+  if (env.AI_PROVIDER === "demo") {
+    if (env.APP_ENV === "production") throw new ConfigError("AI_PROVIDER=demo is not allowed in production");
+    return demoProvider;
+  }
   if ((env.AI_PROVIDER ?? "gemini") !== "gemini") throw new ConfigError(`Unknown AI_PROVIDER ${env.AI_PROVIDER}`);
   return geminiProvider({
     apiKey: requireSecret(env, "GEMINI_API_KEY"),

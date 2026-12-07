@@ -21,6 +21,10 @@ export default defineConfig(async () => {
             GOOGLE_CLIENT_SECRET: "test-google-client-secret",
             BOOTSTRAP_ADMIN_EMAIL: "Owner@Example.com",
             BACKUP_WEBHOOK_SECRET: "test-backup-secret",
+            // Pin these so a local .dev.vars never changes test behaviour.
+            WEB_ORIGIN: "http://localhost:5173",
+            BETTER_AUTH_URL: "http://localhost:8787",
+            AI_PROVIDER: "gemini",
           },
         },
       }),

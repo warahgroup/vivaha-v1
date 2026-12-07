@@ -1,4 +1,4 @@
-import { and, count, desc, eq, sql } from "drizzle-orm";
+import { and, getTableColumns, count, desc, eq, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { ulid } from "ulidx";
 import { z } from "zod";
@@ -19,7 +19,11 @@ export const adminManageRoutes = new Hono<AppEnv>()
     const db = c.get("db");
     const status = c.req.query("status") === "done" ? "done" : "open";
     const [items, byType] = await Promise.all([
-      db.select().from(adminAlerts).where(eq(adminAlerts.status, status)).orderBy(status === "open" ? adminAlerts.id : desc(adminAlerts.id)).limit(100),
+      db
+        .select({ ...getTableColumns(adminAlerts), userId: weddings.ownerUserId })
+        .from(adminAlerts)
+        .leftJoin(weddings, eq(weddings.id, adminAlerts.weddingId))
+        .where(eq(adminAlerts.status, status)).orderBy(status === "open" ? adminAlerts.id : desc(adminAlerts.id)).limit(100),
       db.select({ type: adminAlerts.type, n: count() }).from(adminAlerts).where(eq(adminAlerts.status, "open")).groupBy(adminAlerts.type),
     ]);
     return c.json({ items, openCount: byType.reduce((a, b) => a + b.n, 0), openByType: Object.fromEntries(byType.map((b) => [b.type, b.n])) });

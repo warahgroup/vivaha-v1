@@ -1,0 +1,8 @@
+# Copy to .dev.vars for local development. Never commit .dev.vars.
+BETTER_AUTH_SECRET=any-long-random-string
+GOOGLE_CLIENT_ID=from-google-cloud-console
+GOOGLE_CLIENT_SECRET=from-google-cloud-console
+BOOTSTRAP_ADMIN_EMAIL=your-admin@gmail.com
+# demo = offline canned replies (no key needed). Use gemini + GEMINI_API_KEY for real replies.
+AI_PROVIDER=demo
+# GEMINI_API_KEY=

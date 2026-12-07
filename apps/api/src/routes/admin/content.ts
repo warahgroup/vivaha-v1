@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { ulid } from "ulidx";
 import { z } from "zod";
@@ -32,6 +32,26 @@ const articleBody = z
   .strict();
 
 export const adminContentRoutes = new Hono<AppEnv>()
+  /** Image library, newest first. */
+  .get("/images", async (c) => {
+    const rows = await c.get("db").select().from(images).orderBy(desc(images.id)).limit(300);
+    return c.json({ images: rows.map((i) => ({ ...i, url: `/api/images/${i.id}` })) });
+  })
+
+  /** The article as stored (published or not), for the editor. */
+  .get("/learn/:slug", async (c) => {
+    const db = c.get("db");
+    const svc = await db.query.services.findFirst({ where: eq(services.slug, c.req.param("slug")) });
+    if (!svc) return fail(c, 404, "not_found", "No such service.");
+    const a = await db.query.learnArticles.findFirst({ where: eq(learnArticles.serviceId, svc.id) });
+    return c.json({
+      service: { id: svc.id, slug: svc.slug, name: svc.name },
+      article: a
+        ? { title: a.title, intro: a.intro, priceRange: a.priceRange, steps: JSON.parse(a.stepsJson) as string[], faq: JSON.parse(a.faqJson) as unknown[], imageIds: JSON.parse(a.imageIdsJson) as string[], published: a.published }
+        : null,
+    });
+  })
+
   .post("/images", async (c) => {
     const form = await c.req.formData().catch(() => null);
     const file = form?.get("file");
