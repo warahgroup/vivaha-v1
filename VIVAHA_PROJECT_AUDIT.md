@@ -112,7 +112,7 @@ Backend audit (full detail in the Claude Doc "Vivaha backend audit"):
 
 UI audit:
 
-- The old light ivory/maroon look did not match warah's new direction (black, deep purple, subtle gold).
+- The old light ivory/maroon look did not match warah's new direction (warm blacks and subtle gold; later: no blue or purple at all).
 - The landing page asked visitors to log in before they could type anything; the chat was not the first thing on screen.
 - Emoji were used as icons in navigation and buttons; system fonts only.
 - The chat screen had no conversation list on desktop, a plain "typing…" line, and no way to retry an unanswered message after a refresh.
