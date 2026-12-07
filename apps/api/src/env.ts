@@ -1,12 +1,32 @@
-/** Bindings and secrets available to the Worker. Secrets are set with `wrangler secret put`. */
+/** Bindings, vars and secrets available to the Worker. Secrets are set with `wrangler secret put`. */
 export interface Env {
   DB: D1Database;
   APP_ENV: "development" | "production";
-  // Secrets, added in later steps:
+  /** Public URL of the API, e.g. https://vivaha-api.<account>.workers.dev */
+  BETTER_AUTH_URL: string;
+  /** Origin of the web app, allowed to call the API with cookies. */
+  WEB_ORIGIN: string;
+  // ---- secrets ----
+  /** Google account that becomes admin on first login (warahgroup@gmail.com). */
   BOOTSTRAP_ADMIN_EMAIL?: string;
   GOOGLE_CLIENT_ID?: string;
   GOOGLE_CLIENT_SECRET?: string;
+  /** Random 32+ character string that signs session cookies. */
   BETTER_AUTH_SECRET?: string;
   GEMINI_API_KEY?: string;
+  /** Turnstile secret. Required in production. */
   TURNSTILE_SECRET?: string;
+}
+
+/** Throws early with a clear message when a required secret is missing. */
+export function requireSecret(env: Env, name: keyof Env): string {
+  const v = env[name];
+  if (typeof v !== "string" || v.length === 0) {
+    throw new ConfigError(`Missing secret ${String(name)}. Set it with: wrangler secret put ${String(name)}`);
+  }
+  return v;
+}
+
+export class ConfigError extends Error {
+  override name = "ConfigError";
 }

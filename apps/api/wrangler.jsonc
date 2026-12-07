@@ -15,9 +15,11 @@
     }
   ],
   "vars": {
-    "APP_ENV": "development"
+    "APP_ENV": "development",
+    "BETTER_AUTH_URL": "http://localhost:8787",
+    "WEB_ORIGIN": "http://localhost:5173"
   }
-  // Secrets (never in this file): BOOTSTRAP_ADMIN_EMAIL, GOOGLE_CLIENT_ID,
-  // GOOGLE_CLIENT_SECRET, BETTER_AUTH_SECRET, GEMINI_API_KEY, TURNSTILE_SECRET.
+  // Secrets (never in this file): BOOTSTRAP_ADMIN_EMAIL, BETTER_AUTH_SECRET, GOOGLE_CLIENT_ID,
+  // GOOGLE_CLIENT_SECRET, GEMINI_API_KEY, TURNSTILE_SECRET.
   // Set with `wrangler secret put NAME`, or in .dev.vars for local dev.
 }

@@ -10,7 +10,15 @@ export default defineConfig(async () => {
       cloudflareTest({
         wrangler: { configPath: "./wrangler.jsonc" },
         miniflare: {
-          bindings: { TEST_MIGRATIONS: migrations, TEST_DEMO_SEED: demoSeed },
+          bindings: {
+            TEST_MIGRATIONS: migrations,
+            TEST_DEMO_SEED: demoSeed,
+            // Fake values for tests only. Real ones live in Cloudflare secrets.
+            BETTER_AUTH_SECRET: "test-secret-test-secret-test-secret-123",
+            GOOGLE_CLIENT_ID: "test-google-client-id",
+            GOOGLE_CLIENT_SECRET: "test-google-client-secret",
+            BOOTSTRAP_ADMIN_EMAIL: "Owner@Example.com",
+          },
         },
       }),
     ],

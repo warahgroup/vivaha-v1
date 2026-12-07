@@ -1,23 +1,53 @@
-import { Hono } from "hono";
 import { sql } from "drizzle-orm";
-import type { Env } from "./env";
-import { getDb } from "./db/client";
+import { Hono } from "hono";
+import { secureHeaders } from "hono/secure-headers";
+import { createAuth } from "./auth/auth";
+import { loadUser } from "./auth/middleware";
+import { ConfigError } from "./env";
+import { fail } from "./lib/errors";
+import { adminRoutes } from "./routes/admin";
+import { meRoutes } from "./routes/me";
+import type { AppEnv } from "./types";
 
-const app = new Hono<{ Bindings: Env }>();
+const app = new Hono<AppEnv>();
+
+app.use("*", secureHeaders());
+
+/**
+ * Cross-site write protection for our own routes: a browser always sends Origin
+ * on POST/PATCH/DELETE, and it must be our web app. (Better Auth checks its own.)
+ */
+app.use("/api/*", async (c, next) => {
+  if (c.req.method !== "GET" && c.req.method !== "HEAD" && !c.req.path.startsWith("/api/auth/")) {
+    const origin = c.req.header("origin");
+    if (origin && origin !== c.env.WEB_ORIGIN && origin !== new URL(c.env.BETTER_AUTH_URL).origin) {
+      return fail(c, 403, "bad_origin", "This request came from another website and was blocked.");
+    }
+  }
+  await next();
+});
+
+app.use("/api/*", loadUser);
+
+/** Google login, logout and session endpoints. */
+app.on(["GET", "POST"], "/api/auth/*", (c) => createAuth(c.env, c.get("db")).handler(c.req.raw));
 
 /** Health check: proves the Worker runs and the database answers. */
 app.get("/api/health", async (c) => {
-  const db = getDb(c.env.DB);
-  const row = await db.get<{ ok: number }>(sql`select 1 as ok`);
+  const row = await c.get("db").get<{ ok: number }>(sql`select 1 as ok`);
   return c.json({ ok: row?.ok === 1, env: c.env.APP_ENV });
 });
 
-app.notFound((c) => c.json({ error: "not_found" }, 404));
+app.route("/api/me", meRoutes);
+app.route("/api/admin", adminRoutes);
+
+app.notFound((c) => fail(c, 404, "not_found", "This page does not exist."));
 
 app.onError((err, c) => {
   // One structured line per failure; never log message text or personal data.
   console.error(JSON.stringify({ at: "api", route: c.req.path, error: err.name, msg: err.message }));
-  return c.json({ error: "server_error" }, 500);
+  if (err instanceof ConfigError) return fail(c, 503, "not_configured", "Vivaha is being set up. Please try again later.");
+  return fail(c, 500, "server_error", "Something went wrong on our side. Please try again.");
 });
 
 export default app;
