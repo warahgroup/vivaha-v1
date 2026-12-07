@@ -60,6 +60,11 @@ export const FACT_DEFINITIONS = {
     label: "OK to share contact with vendors",
     schema: z.boolean(),
   },
+  reply_language: {
+    where: "wedding",
+    label: "Reply language",
+    schema: z.enum(["english", "thanglish", "tamil_script"]),
+  },
   wedding_decisions: { where: "wedding", label: "Decisions made", schema: textList(200) },
   wedding_open_questions: { where: "wedding", label: "Still to decide", schema: textList(200) },
 
