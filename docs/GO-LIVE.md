@@ -30,6 +30,13 @@ enter as an example family or as the admin. Chat gives sample replies until a Ge
 3. **AI**: key from aistudio.google.com → secret `GEMINI_API_KEY`.
 4. Run the deploy again. Log in with the admin email and open `/admin`.
 
+## Photos without R2: Cloudinary (free, no card)
+1. Sign up at cloudinary.com (free plan).
+2. Dashboard → **API Keys** (or Settings → API Keys) → copy the **API environment variable**, which looks like
+   `CLOUDINARY_URL=cloudinary://<key>:<secret>@<cloud name>`. Copy only the part after `CLOUDINARY_URL=`.
+3. Add it as GitHub secret `CLOUDINARY_URL` and run the deploy. Photo upload in admin switches on.
+When R2 is turned on later, new photos go to R2 and old Cloudinary photos keep working.
+
 ## Part 3: weekly backup
 Add secrets `BACKUP_WEBHOOK_SECRET` (any long random text) and `VIVAHA_URL` (your live link), run the deploy once more, then Actions → Weekly database backup → Run workflow to check it.
 

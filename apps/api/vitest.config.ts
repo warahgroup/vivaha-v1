@@ -25,6 +25,8 @@ export default defineConfig(async () => {
             WEB_ORIGIN: "http://localhost:5173",
             BETTER_AUTH_URL: "http://localhost:8787",
             AI_PROVIDER: "gemini",
+            DEMO_MODE: "off",
+            CLOUDINARY_URL: "",
           },
         },
       }),

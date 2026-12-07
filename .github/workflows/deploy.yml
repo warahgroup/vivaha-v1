@@ -2,7 +2,8 @@ name: Deploy to Cloudflare
 # Run from the Actions tab ("Run workflow"). Safe to run again: it only creates what is missing.
 # Required GitHub secrets: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID.
 # Optional GitHub secrets (add later, then run again): GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET,
-#   BOOTSTRAP_ADMIN_EMAIL, TURNSTILE_SECRET, GEMINI_API_KEY, BACKUP_WEBHOOK_SECRET.
+#   BOOTSTRAP_ADMIN_EMAIL, TURNSTILE_SECRET, GEMINI_API_KEY, BACKUP_WEBHOOK_SECRET,
+#   CLOUDINARY_URL (photo storage while R2 is off).
 # Optional GitHub variable: TURNSTILE_SITE_KEY (public).
 # Preview mode: secret DEMO_PASSCODE turns on dummy login with example data. Before launch set the
 #   GitHub variable DEMO_MODE to off and run again.
@@ -81,6 +82,7 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           BACKUP_WEBHOOK_SECRET: ${{ secrets.BACKUP_WEBHOOK_SECRET }}
           DEMO_PASSCODE: ${{ secrets.DEMO_PASSCODE }}
+          CLOUDINARY_URL: ${{ secrets.CLOUDINARY_URL }}
         run: |
           pnpm exec wrangler secret list --format json > /tmp/existing.json || echo "[]" > /tmp/existing.json
           node scripts/deploy-secrets.mjs /tmp/existing.json "${{ steps.url.outputs.url }}" /tmp/secrets.json

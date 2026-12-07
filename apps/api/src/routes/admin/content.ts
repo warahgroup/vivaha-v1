@@ -6,6 +6,7 @@ import { images, learnArticles, services, vendors } from "../../db/schema";
 import { auditQuery } from "../../lib/audit";
 import { readBody } from "../../lib/body";
 import { fail } from "../../lib/errors";
+import { activeStore, deleteImage, putImage } from "../../lib/imagestore";
 import type { AppEnv } from "../../types";
 
 /** Images are compressed in the browser before upload; the Worker only checks and stores them. */
@@ -53,8 +54,8 @@ export const adminContentRoutes = new Hono<AppEnv>()
   })
 
   .post("/images", async (c) => {
-    if (!c.env.IMAGES) {
-      return fail(c, 503, "storage_off", "Photo storage (Cloudflare R2) is not turned on yet. Turn on R2 in Cloudflare and run the deploy again.");
+    if (!activeStore(c.env)) {
+      return fail(c, 503, "storage_off", "Photo storage is not set up yet. Add the Cloudinary key (or turn on R2) and run the deploy again.");
     }
     const form = await c.req.formData().catch(() => null);
     const file = form?.get("file");
@@ -72,8 +73,13 @@ export const adminContentRoutes = new Hono<AppEnv>()
     if (vendorId && !(await db.query.vendors.findFirst({ where: eq(vendors.id, vendorId) }))) return fail(c, 400, "bad_vendor", "Unknown vendor.");
 
     const id = ulid();
-    const r2Key = `img/${id}.${kind.ext}`;
-    await c.env.IMAGES.put(r2Key, bytes, { httpMetadata: { contentType: kind.type } });
+    let r2Key: string;
+    try {
+      r2Key = await putImage(c.env, id, bytes, kind);
+    } catch (e) {
+      console.error(JSON.stringify({ at: "admin.image_upload", msg: (e as Error).message }));
+      return fail(c, 503, "upload_failed", "The photo could not be saved. Please try again in a minute.");
+    }
     const meta = {
       caption: ((form.get("caption") as string | null) ?? "").slice(0, 200) || null,
       license: ((form.get("license") as string | null) ?? "").slice(0, 200) || null,
@@ -95,7 +101,7 @@ export const adminContentRoutes = new Hono<AppEnv>()
       db.delete(images).where(eq(images.id, img.id)),
       auditQuery(db, { actorId: admin.id, action: "image_delete", entity: "image", entityId: img.id, before: img }),
     ]);
-    await c.env.IMAGES?.delete(img.r2Key);
+    await deleteImage(c.env, img.r2Key);
     return c.json({ ok: true });
   })
 

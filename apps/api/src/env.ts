@@ -17,6 +17,8 @@ export interface Env {
   AI_GATEWAY_BASE?: string;
   /** "on" turns on preview mode (dummy login, offline AI if no key). Needs DEMO_PASSCODE too. Turn off before launch. */
   DEMO_MODE?: string;
+  /** Photo storage while R2 is off: cloudinary://<api_key>:<api_secret>@<cloud_name> (secret). */
+  CLOUDINARY_URL?: string;
   DEMO_PASSCODE?: string;
   // ---- secrets ----
   /** Google account that becomes admin on first login (warahgroup@gmail.com). */

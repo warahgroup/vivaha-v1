@@ -446,7 +446,7 @@ export function Images() {
     <div className="page">
       <PageHead title="Images" what="Sample photos for vendors and Learn articles. Photos are shrunk on this device before upload." />
       {!photosEnabled && (
-        <div className="notice">Photo upload is off: Cloudflare R2 storage is not turned on yet. Turn on R2 in Cloudflare, then run the deploy again.</div>
+        <div className="notice">Photo upload is off: no photo storage is set up yet. Add the CLOUDINARY_URL secret in GitHub (or turn on Cloudflare R2), then run the deploy again.</div>
       )}
       <form className="card" onSubmit={upload}>
         <h2>Upload a photo</h2>

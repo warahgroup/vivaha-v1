@@ -21,6 +21,7 @@ import { shareRoutes } from "./routes/share";
 import { internalRoutes } from "./routes/internal";
 import { weddingRoutes } from "./routes/wedding";
 import { demoOn } from "./demo/mode";
+import { activeStore } from "./lib/imagestore";
 import { demoRoutes } from "./demo/routes";
 import type { AppEnv } from "./types";
 
@@ -71,7 +72,7 @@ app.get("/api/config", (c) =>
   c.json({
     vapidPublicKey: c.env.VAPID_PUBLIC_KEY ?? null,
     turnstileSiteKey: c.env.TURNSTILE_SITE_KEY || null,
-    photosEnabled: Boolean(c.env.IMAGES),
+    photosEnabled: activeStore(c.env) !== null,
     demoMode: demoOn(c.env),
   }),
 );
