@@ -94,6 +94,7 @@ export const ALERT_TYPES = [
   "extract_failure",
   "job_failure",
   "backup_failure",
+  "delete_request",
 ] as const;
 export type AlertType = (typeof ALERT_TYPES)[number];
 

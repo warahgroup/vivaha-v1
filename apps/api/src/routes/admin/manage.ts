@@ -236,6 +236,40 @@ export const adminManageRoutes = new Hono<AppEnv>()
     return c.json({ ok: true, changed: true });
   })
 
+  /** Delete a user's data now (after a delete request, or on staff decision). Cannot be undone. */
+  .post("/users/:userId/delete", async (c) => {
+    const body = await readBody(c, z.object({ confirmEmail: z.string() }).strict());
+    const db = c.get("db");
+    const admin = c.get("user")!;
+    const target = await db.query.users.findFirst({ where: eq(users.id, c.req.param("userId")) });
+    if (!target) return fail(c, 404, "not_found", "No such user.");
+    if (!body || body.confirmEmail.trim().toLowerCase() !== target.email.toLowerCase()) {
+      return fail(c, 400, "confirm_needed", "Type the user's email to confirm. This cannot be undone.");
+    }
+    if (target.role === "admin") return fail(c, 400, "admin", "Remove the admin role first.");
+    await db.batch([
+      db.delete(users).where(eq(users.id, target.id)),
+      // The audit row keeps only the id: no personal data survives the deletion.
+      auditQuery(db, { actorId: admin.id, action: "user_delete", entity: "user", entityId: target.id }),
+    ]);
+    return c.json({ ok: true });
+  })
+
+  /** Archive after the wedding (chat history kept read-only for review), or restore. */
+  .post("/weddings/:weddingId/archive", async (c) => {
+    const body = await readBody(c, z.object({ archived: z.boolean() }).strict());
+    if (!body) return fail(c, 400, "bad_request", "Send archived true or false.");
+    const db = c.get("db");
+    const admin = c.get("user")!;
+    const w = await db.query.weddings.findFirst({ where: eq(weddings.id, c.req.param("weddingId")) });
+    if (!w) return fail(c, 404, "not_found", "No such wedding.");
+    await db.batch([
+      db.update(weddings).set({ archivedAt: body.archived ? new Date() : null, shareToken: body.archived ? null : w.shareToken }).where(eq(weddings.id, w.id)),
+      auditQuery(db, { actorId: admin.id, action: body.archived ? "wedding_archive" : "wedding_restore", entity: "wedding", entityId: w.id }),
+    ]);
+    return c.json({ ok: true });
+  })
+
   // ---------------- Audit ----------------
   .get("/audit", async (c) => {
     const entity = c.req.query("entity");

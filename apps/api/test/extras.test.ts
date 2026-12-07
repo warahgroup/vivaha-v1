@@ -127,9 +127,9 @@ describe("family share link", () => {
 
 describe("images", () => {
   const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]);
-  const upload = async (cookie: string, bytes: Uint8Array, extra: Record<string, string> = {}) => {
+  const upload = async (cookie: string, bytes: Uint8Array<ArrayBuffer>, extra: Record<string, string> = {}) => {
     const form = new FormData();
-    form.set("file", new File([bytes], "x.png", { type: "image/png" }));
+    form.set("file", new File([bytes as Uint8Array<ArrayBuffer>], "x.png", { type: "image/png" }));
     for (const [k, v] of Object.entries(extra)) form.set(k, v);
     const res = await exports.default.fetch(`${BASE}/api/admin/images`, { method: "POST", body: form, headers: { cookie } });
     return { status: res.status, json: (await res.json()) as any };

@@ -39,6 +39,9 @@ export const requireUser = (opts: { allowBlocked?: boolean } = {}) =>
   createMiddleware<AppEnv>(async (c, next) => {
     const user = c.get("user");
     if (!user) return fail(c, 401, "login_required", "Please log in with Google to continue.");
+    if (user.deleteRequestedAt) {
+      return fail(c, 403, "deleting", "Your data is being deleted, as you asked.");
+    }
     if (user.status === "blocked" && !opts.allowBlocked) {
       return fail(c, 403, "blocked", "Your account is paused. Please use Contact Expert.");
     }

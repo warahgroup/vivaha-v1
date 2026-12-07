@@ -18,6 +18,7 @@ import { learnRoutes } from "./routes/learn";
 import { notificationRoutes } from "./routes/notifications";
 import { planRoutes } from "./routes/plan";
 import { shareRoutes } from "./routes/share";
+import { internalRoutes } from "./routes/internal";
 import { weddingRoutes } from "./routes/wedding";
 import type { AppEnv } from "./types";
 
@@ -61,6 +62,9 @@ app.route("/api/contacts", contactRoutes);
 app.route("/api/notifications", notificationRoutes);
 app.route("/api/share", shareRoutes);
 app.route("/api/images", imageRoutes);
+app.route("/api/internal", internalRoutes);
+/** The browser needs the VAPID public key to subscribe to push. */
+app.get("/api/push-key", (c) => c.json({ publicKey: c.env.VAPID_PUBLIC_KEY ?? null }));
 app.route("/api", serviceRoutes);
 app.route("/api/admin", adminRoutes);
 

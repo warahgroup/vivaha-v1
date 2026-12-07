@@ -10,6 +10,8 @@ export default defineConfig(async () => {
       cloudflareTest({
         wrangler: { configPath: "./wrangler.jsonc" },
         miniflare: {
+          // An empty extra database, to test migrations step by step on real data.
+          d1Databases: { MIGRATION_DB: "migration-test-db" },
           bindings: {
             TEST_MIGRATIONS: migrations,
             TEST_DEMO_SEED: demoSeed,
@@ -18,6 +20,7 @@ export default defineConfig(async () => {
             GOOGLE_CLIENT_ID: "test-google-client-id",
             GOOGLE_CLIENT_SECRET: "test-google-client-secret",
             BOOTSTRAP_ADMIN_EMAIL: "Owner@Example.com",
+            BACKUP_WEBHOOK_SECRET: "test-backup-secret",
           },
         },
       }),

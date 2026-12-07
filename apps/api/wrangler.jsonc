@@ -5,8 +5,8 @@
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
   "observability": { "enabled": true },
-  // Every 15 min: memory retries. 20:30 UTC = 02:00 IST: summaries + job health.
-  "triggers": { "crons": ["*/15 * * * *", "30 20 * * *"] },
+  // Every 5 min: memory retries + push. 20:30 UTC = 02:00 IST: summaries, deletions, job health.
+  "triggers": { "crons": ["*/5 * * * *", "30 20 * * *"] },
   "d1_databases": [
     {
       "binding": "DB",
@@ -26,6 +26,6 @@
     "AI_LIGHT_MODEL": "gemini-3.5-flash-lite"
   }
   // Secrets (never in this file): BOOTSTRAP_ADMIN_EMAIL, BETTER_AUTH_SECRET, GOOGLE_CLIENT_ID,
-  // GOOGLE_CLIENT_SECRET, GEMINI_API_KEY, TURNSTILE_SECRET.
+  // GOOGLE_CLIENT_SECRET, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT, BACKUP_WEBHOOK_SECRET, GEMINI_API_KEY, TURNSTILE_SECRET.
   // Set with `wrangler secret put NAME`, or in .dev.vars for local dev.
 }

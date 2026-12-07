@@ -22,6 +22,13 @@ export interface Env {
   /** Random 32+ character string that signs session cookies. */
   BETTER_AUTH_SECRET?: string;
   GEMINI_API_KEY?: string;
+  /** Web Push (VAPID). Public key is also given to the browser. */
+  VAPID_PUBLIC_KEY?: string;
+  VAPID_PRIVATE_KEY?: string;
+  /** e.g. "mailto:warahgroup@gmail.com" */
+  VAPID_SUBJECT?: string;
+  /** Shared secret the weekly backup job uses to report its result. */
+  BACKUP_WEBHOOK_SECRET?: string;
   /** Turnstile secret. Required in production. */
   TURNSTILE_SECRET?: string;
 }

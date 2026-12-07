@@ -83,6 +83,8 @@ export const users = sqliteTable(
     chatPausedUntil: ts("chat_paused_until"),
     /** When the user ticked the privacy consent box. No chat before this. */
     consentAt: ts("consent_at"),
+    /** The user asked to delete their data. Chat stops; data is removed within 7 days. */
+    deleteRequestedAt: ts("delete_requested_at"),
     /** Admin's soft score to prioritise leads. ADMIN-ONLY. */
     leadQualityScore: integer("lead_quality_score"),
     lastActiveAt: ts("last_active_at"),
@@ -616,9 +618,11 @@ export const notifications = sqliteTable(
     body: text("body"),
     link: text("link"),
     readAt: ts("read_at"),
+    /** When a Web Push was sent for it (null = not yet). */
+    pushedAt: ts("pushed_at"),
     createdAt: createdAt(),
   },
-  (t) => [index("notifications_user_idx").on(t.userId, t.id)],
+  (t) => [index("notifications_user_idx").on(t.userId, t.id), index("notifications_push_idx").on(t.pushedAt)],
 );
 
 export const pushSubscriptions = sqliteTable(
@@ -649,10 +653,13 @@ export const adminAlerts = sqliteTable(
     status: text("status", { enum: ALERT_STATUSES }).notNull().default("open"),
     doneAt: ts("done_at"),
     doneBy: text("done_by"),
+    /** When admins were sent a push about it. */
+    pushedAt: ts("pushed_at"),
     createdAt: createdAt(),
   },
   (t) => [
     index("admin_alerts_status_idx").on(t.status, t.id),
+    index("admin_alerts_push_idx").on(t.pushedAt),
     check("admin_alerts_type_ck", oneOf("type", ALERT_TYPES)),
     check("admin_alerts_status_ck", oneOf("status", ALERT_STATUSES)),
   ],

@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
 import { requireUser } from "../auth/middleware";
-import { users } from "../db/schema";
+import { adminAlerts, sessions, users } from "../db/schema";
 import { fail } from "../lib/errors";
 import type { AppEnv, UserRow } from "../types";
 
@@ -37,6 +37,8 @@ const patchBody = z
   })
   .strict();
 
+export const DELETE_GRACE_DAYS = 7;
+
 export const meRoutes = new Hono<AppEnv>()
   .get("/", requireUser({ allowBlocked: true }), (c) => c.json({ user: publicUser(c.get("user")!) }))
   .patch("/", requireUser(), async (c) => {
@@ -59,4 +61,29 @@ export const meRoutes = new Hono<AppEnv>()
     const db = c.get("db");
     const [updated] = await db.update(users).set(set).where(eq(users.id, user.id)).returning();
     return c.json({ user: publicUser(updated!) });
+  })
+  /**
+   * Delete my data. Chat stops at once and every device is logged out.
+   * Staff can review for 7 days (e.g. an accidental tap); after that the nightly job deletes everything.
+   */
+  .post("/delete", requireUser({ allowBlocked: true }), async (c) => {
+    const body = await c.req.json().catch(() => null);
+    if (!body || body.confirm !== "DELETE") {
+      return fail(c, 400, "confirm_needed", 'Type DELETE to confirm. This removes your wedding, chats and memory.');
+    }
+    const db = c.get("db");
+    const user = c.get("user")!;
+    await db.batch([
+      db.update(users).set({ deleteRequestedAt: new Date() }).where(eq(users.id, user.id)),
+      db.delete(sessions).where(eq(sessions.userId, user.id)),
+      db.insert(adminAlerts).values({
+        type: "delete_request",
+        refId: user.id,
+        detail: `Delete-my-data request. Data is removed automatically after ${DELETE_GRACE_DAYS} days.`,
+      }),
+    ]);
+    return c.json({
+      ok: true,
+      message: `Your data will be deleted within ${DELETE_GRACE_DAYS} days. You have been logged out on all devices.`,
+    });
   });
