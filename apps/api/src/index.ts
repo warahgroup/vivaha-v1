@@ -11,6 +11,7 @@ import { chatRoutes } from "./routes/chats";
 import { dashboardRoutes } from "./routes/dashboard";
 import { memoryRoutes } from "./routes/memory";
 import { meRoutes } from "./routes/me";
+import { serviceRoutes } from "./routes/services";
 import { weddingRoutes } from "./routes/wedding";
 import type { AppEnv } from "./types";
 
@@ -48,6 +49,7 @@ app.route("/api/wedding", weddingRoutes);
 app.route("/api/dashboard", dashboardRoutes);
 app.route("/api/chats", chatRoutes);
 app.route("/api/memory", memoryRoutes);
+app.route("/api", serviceRoutes);
 app.route("/api/admin", adminRoutes);
 
 app.notFound((c) => fail(c, 404, "not_found", "This page does not exist."));

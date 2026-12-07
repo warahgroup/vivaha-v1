@@ -1,10 +1,11 @@
 import { and, desc, eq, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
-import { SERVICE_STATUS_LABELS } from "@vivaha/shared";
+import { LEAD_STATUS_FOR_USER, SERVICE_STATUS_LABELS } from "@vivaha/shared";
 import type { Db } from "../db/client";
-import { aiNotes, chats, messages, services, vendors, weddingServices } from "../db/schema";
+import { aiNotes, chats, leads, messages, services, vendors, weddingServices } from "../db/schema";
 import { todayIST } from "../lib/dates";
 import type { AiMessage } from "../ai/provider";
 import { readFacts } from "../memory/store";
+import { sharedQuotes } from "../routes/services";
 import { buildSystem } from "./prompt";
 
 /** How many recent messages of this chat the AI sees, besides memory and the summary. */
@@ -68,6 +69,16 @@ export async function buildContext(
         .where(and(inArray(aiNotes.vendorId, vendorRows.map((v) => v.id)), eq(aiNotes.active, true), isNotNull(aiNotes.vendorId), isNull(aiNotes.weddingId)))
     : [];
   const vendorName = new Map(vendorRows.map((v) => [v.id, v.name]));
+  const [requestRows, quoteRows] = chat.serviceId
+    ? await Promise.all([
+        db
+          .select({ vendorName: vendors.name, status: leads.status })
+          .from(leads)
+          .innerJoin(vendors, eq(vendors.id, leads.vendorId))
+          .where(and(eq(leads.weddingId, chat.weddingId), eq(leads.serviceId, chat.serviceId))),
+        sharedQuotes(db, chat.weddingId, chat.serviceId),
+      ])
+    : [[], []];
 
   const system = buildSystem({
     today: todayIST(),
@@ -79,6 +90,8 @@ export async function buildContext(
     aiNotes: [...notes.map((n) => n.text), ...vendorNotes.map((n) => `About ${vendorName.get(n.vendorId!)}: ${n.text}`)],
     vendors: vendorRows,
     summary: chat.summaryText,
+    requests: requestRows.map((r) => ({ vendorName: r.vendorName, statusText: LEAD_STATUS_FOR_USER[r.status] })),
+    quotes: quoteRows.map((q) => ({ vendorName: q.vendorName, summary: q.summary })),
   });
 
   const history: AiMessage[] = recent

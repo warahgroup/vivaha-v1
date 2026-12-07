@@ -114,3 +114,27 @@ export const BUDGET_BANDS = [
   "above_20l",
 ] as const;
 export type BudgetBand = (typeof BUDGET_BANDS)[number];
+
+/** What the user sees for each lead status: plain words, no jargon. */
+export const LEAD_STATUS_FOR_USER: Record<LeadStatus, string> = {
+  new: "Vivaha staff will contact the vendor soon",
+  contacted: "Vivaha staff is talking to the vendor",
+  quote_requested: "Waiting for the vendor's quote",
+  quote_received: "Quote received. Staff will share it on WhatsApp",
+  shared_with_user: "Quote shared on WhatsApp",
+  meeting: "Meeting being arranged",
+  booked: "Booked",
+  lost: "Closed",
+};
+
+export const MEETING_SLOT_LABELS: Record<MeetingSlot, string> = {
+  morning: "Morning (10 AM to 1 PM)",
+  evening: "Evening (4 PM to 7 PM)",
+};
+
+export const MEETING_STATUS_FOR_USER: Record<MeetingStatus, string> = {
+  requested: "Vivaha staff will call you to confirm the meeting",
+  confirmed: "Meeting confirmed",
+  done: "Meeting done",
+  cancelled: "Meeting cancelled",
+};
