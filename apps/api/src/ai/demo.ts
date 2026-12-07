@@ -1,3 +1,4 @@
+import { bandForAmount } from "@vivaha/shared";
 import type { AiProvider } from "./provider";
 
 /**
@@ -36,7 +37,7 @@ function demoExtract(input: string) {
   const guests = /(\d{2,5})\s*(guests|people|per?sons?|peru|members)/i.exec(msg);
   if (guests) facts.push({ scope: "wedding", key: "guest_count", op: "set", value: Number(guests[1]) });
   const lakh = /(\d{1,3})\s*(lakh|lakhs|l)\b/i.exec(msg);
-  if (lakh) facts.push({ scope: "wedding", key: "budget", op: "set", value: { amountInr: Number(lakh[1]) * 100000 } });
+  if (lakh) facts.push({ scope: "wedding", key: "budget", op: "set", value: { band: bandForAmount(Number(lakh[1]) * 100000), amountInr: Number(lakh[1]) * 100000 } });
   const venue = /(?:mahal|venue|hall)\s+(?:is|name)?\s*[:-]?\s*([A-Z][\w ]{2,40})/.exec(msg);
   if (venue) facts.push({ scope: "wedding", key: "venue", op: "set", value: venue[1]!.trim() });
   const like = /\b(?:i like|we like|pidichiruku|pidikum)\s+(.{3,80})/i.exec(msg);

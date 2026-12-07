@@ -3,6 +3,7 @@ import { post } from "../api";
 import { formatDate, useLoad } from "../hooks";
 import { NeedsLogin } from "../layout";
 import { ErrorBox, Loading, PageHead, Sheet } from "../ui";
+import { formatBudget } from "@vivaha/shared/src/enums";
 
 type Item = { id: string; label: string; value: unknown; flagged: boolean; updatedAt: string };
 type Group = { scope: string; title: string; items: Item[] };
@@ -22,6 +23,8 @@ function show(v: unknown): string {
   if (typeof v === "number" || typeof v === "boolean") return String(v === true ? "Yes" : v === false ? "No" : v);
   if (Array.isArray(v)) return v.length ? v.map(show).join(", ") : "None yet";
   if (typeof v === "object") {
+    const budget = formatBudget(v);
+    if (budget) return budget;
     return Object.entries(v as Record<string, unknown>)
       .map(([k, x]) => `${k.replace(/_/g, " ")}: ${show(x)}`)
       .join("; ");

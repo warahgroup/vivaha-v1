@@ -124,6 +124,40 @@ export const BUDGET_BAND_LABELS: Record<BudgetBand, string> = {
   above_20l: "Above ₹20 lakh",
 };
 
+/** Rupees in Indian words: 800000 -> "₹8 lakh", 15000000 -> "₹1.5 crore", 45000 -> "₹45,000". */
+export function formatInr(amount: number): string {
+  const trim = (n: number) => String(Math.round(n * 100) / 100);
+  if (amount >= 10_000_000) return `₹${trim(amount / 10_000_000)} crore`;
+  if (amount >= 100_000) return `₹${trim(amount / 100_000)} lakh`;
+  return `₹${amount.toLocaleString("en-IN")}`;
+}
+
+/** The band an exact amount falls in, so an exact budget still sorts with the ranges. */
+export function bandForAmount(amount: number): BudgetBand {
+  if (amount < 300_000) return "under_3l";
+  if (amount < 500_000) return "3l_to_5l";
+  if (amount < 1_000_000) return "5l_to_10l";
+  if (amount <= 2_000_000) return "10l_to_20l";
+  return "above_20l";
+}
+
+/** A budget fact ({band?, amountInr?, note?}) in plain words, e.g. "₹8 lakh (flexible)". Null if it is not a budget. */
+export function formatBudget(v: unknown): string | null {
+  if (!v || typeof v !== "object" || Array.isArray(v)) return null;
+  const b = v as { band?: unknown; amountInr?: unknown; note?: unknown };
+  const keys = Object.keys(b);
+  if (!keys.length || keys.some((k) => !["band", "amountInr", "note"].includes(k))) return null;
+  const main =
+    typeof b.amountInr === "number"
+      ? formatInr(b.amountInr)
+      : typeof b.band === "string" && b.band in BUDGET_BAND_LABELS
+        ? BUDGET_BAND_LABELS[b.band as BudgetBand]
+        : null;
+  const note = typeof b.note === "string" && b.note ? b.note : null;
+  if (main && note) return `${main} (${note})`;
+  return main ?? note;
+}
+
 /** What the user sees for each lead status: plain words, no jargon. */
 export const LEAD_STATUS_FOR_USER: Record<LeadStatus, string> = {
   new: "Vivaha staff will contact the vendor soon",

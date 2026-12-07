@@ -1,4 +1,4 @@
-import { FACT_DEFINITIONS, type FactKey } from "@vivaha/shared";
+import { FACT_DEFINITIONS, formatBudget, type FactKey } from "@vivaha/shared";
 
 /**
  * The fixed rules. Kept short on purpose: every token here is paid on every message.
@@ -37,7 +37,7 @@ export interface PromptData {
 
 const show = (key: string, value: unknown) => {
   const label = (FACT_DEFINITIONS as Record<string, { label: string }>)[key as FactKey]?.label ?? key;
-  return `- ${label}: ${typeof value === "string" ? value : JSON.stringify(value)}`;
+  return `- ${label}: ${typeof value === "string" ? value : (formatBudget(value) ?? JSON.stringify(value))}`;
 };
 
 /** Builds the full system text. Empty sections are left out to save tokens. */
