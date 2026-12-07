@@ -42,6 +42,7 @@ import {
   SERVICE_STATUSES,
   USER_ROLES,
   USER_STATUSES,
+  VENDOR_PARTNER_STATUSES,
 } from "@vivaha/shared";
 
 // ---------- helpers ----------
@@ -399,6 +400,10 @@ export const vendors = sqliteTable(
     phone: text("phone"),
     /** ADMIN-ONLY. */
     priceNotes: text("price_notes"),
+    /** ADMIN-ONLY. Has Vivaha talked to this vendor yet? */
+    partnerStatus: text("partner_status", { enum: VENDOR_PARTNER_STATUSES }).notNull().default("partner"),
+    /** ADMIN-ONLY. Source, Google rating, website, address. */
+    adminNotes: text("admin_notes"),
     isDemo: bool("is_demo").notNull().default(false),
     active: bool("active").notNull().default(true),
     ratingAvg: real("rating_avg"),
@@ -406,7 +411,10 @@ export const vendors = sqliteTable(
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (t) => [index("vendors_service_idx").on(t.serviceId, t.active)],
+  (t) => [
+    index("vendors_service_idx").on(t.serviceId, t.active),
+    check("vendors_partner_status_ck", oneOf("partner_status", VENDOR_PARTNER_STATUSES)),
+  ],
 );
 
 export const images = sqliteTable(

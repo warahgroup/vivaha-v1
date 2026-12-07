@@ -136,3 +136,9 @@ pre.json { background: #fff; border: 1px solid var(--line); border-radius: 8px; 
 /* Turnstile safety check in the login sheet */
 .turnstile { min-height: 65px; margin: 12px 0; }
 .error-text { color: #9b1c1c; }
+
+/* Learn: example photos with captions */
+.photo-strip { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 4px; }
+.photo-strip figure { margin: 0; flex: none; width: 220px; scroll-snap-align: start; }
+.photo-strip img { width: 220px; height: 160px; object-fit: cover; border-radius: 12px; background: var(--beige); display: block; }
+.photo-strip figcaption { font-size: 0.82rem; color: var(--muted, #6b5e55); margin-top: 4px; }

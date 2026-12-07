@@ -13,11 +13,20 @@ describe("migrations", () => {
     expect(results[0]?.n).toBe(30);
   });
 
-  it("seed the 8 core services", async () => {
+  it("seed the 8 core services plus videography, saree draping & mehndi, and planning", async () => {
     const { results } = await db().prepare("SELECT slug FROM services ORDER BY sort").all<{ slug: string }>();
     expect(results.map((r) => r.slug)).toEqual([
-      "decoration", "photography", "catering", "dj", "mahal", "makeup", "transport", "return_gifts",
+      "decoration", "photography", "videography", "catering", "dj", "mahal", "makeup", "bridal_care", "transport", "return_gifts", "planning",
     ]);
+  });
+
+  it("load the real vendors with phones admin-only and not yet contacted, except the owner's own", async () => {
+    const v = await db()
+      .prepare("SELECT count(*) AS n, sum(partner_status = 'not_contacted') AS nc, sum(is_demo) AS demo FROM vendors")
+      .first<{ n: number; nc: number; demo: number }>();
+    expect(v).toEqual({ n: 33, nc: 32, demo: 0 });
+    const own = await db().prepare("SELECT partner_status FROM vendors WHERE id = 'v_tnp_sivam'").first<{ partner_status: string }>();
+    expect(own?.partner_status).toBe("partner");
   });
 
   it("enforce foreign keys", async () => {
@@ -31,19 +40,22 @@ describe("demo seed", () => {
     await applyD1Migrations(db(), env.TEST_DEMO_SEED, "demo_seed_1");
     await applyD1Migrations(db(), env.TEST_DEMO_SEED, "demo_seed_2");
     const v = await db()
-      .prepare("SELECT count(*) AS n, sum(is_demo) AS demo, sum(phone IS NOT NULL) AS phones FROM vendors")
+      .prepare("SELECT count(*) AS n, sum(is_demo) AS demo, sum(phone IS NOT NULL) AS phones FROM vendors WHERE is_demo = 1")
       .first<{ n: number; demo: number; phones: number }>();
     expect(v).toEqual({ n: 16, demo: 16, phones: 0 });
     const perService = await db()
-      .prepare("SELECT count(DISTINCT service_id) AS s FROM vendors")
+      .prepare("SELECT count(DISTINCT service_id) AS s FROM vendors WHERE is_demo = 1")
       .first<{ s: number }>();
     expect(perService?.s).toBe(8);
     const named = await db()
-      .prepare("SELECT count(*) AS n FROM vendors WHERE name NOT LIKE '%(Demo)'")
+      .prepare("SELECT count(*) AS n FROM vendors WHERE is_demo = 1 AND name NOT LIKE '%(Demo)'")
       .first<{ n: number }>();
     expect(named?.n).toBe(0);
     const learn = await db().prepare("SELECT count(*) AS n FROM learn_articles").first<{ n: number }>();
-    expect(learn?.n).toBe(8);
+    expect(learn?.n).toBe(11);
+    // Where real vendors exist, demo ones are switched off; DJ, transport and return gifts keep theirs.
+    const on = await db().prepare("SELECT group_concat(DISTINCT service_id) AS s FROM vendors WHERE is_demo = 1 AND active = 1").first<{ s: string }>();
+    expect(on?.s.split(",").sort()).toEqual(["svc_dj", "svc_return_gifts", "svc_transport"]);
   });
 });
 

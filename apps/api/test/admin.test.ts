@@ -44,7 +44,7 @@ describe("customers and chats", () => {
     await api("/api/chats/assistant/messages", { cookie: u.cookie, method: "POST", body: { clientMsgId: "adm_chat_1", text: "We need a hall" } });
     const detail = await api(`/api/admin/customers/${u.id}`, { cookie: admin.cookie });
     expect(detail.json.wedding.id).toBe(u.weddingId);
-    expect(detail.json.services).toHaveLength(8);
+    expect(detail.json.services).toHaveLength(11);
     const chat = detail.json.chats.find((x: { chatKey: string }) => x.chatKey === "assistant");
     expect(chat.messageCount).toBe(2);
     const msgs = await api(`/api/admin/chats/${chat.id}/messages`, { cookie: admin.cookie });

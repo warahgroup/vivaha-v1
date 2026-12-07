@@ -59,10 +59,15 @@ jobs:
       - name: Update database tables
         run: pnpm exec wrangler d1 migrations apply vivaha --remote
 
-      - name: Add demo vendors the first time only
+      - name: Add demo data the first time only
         run: |
-          N=$(pnpm exec wrangler d1 execute vivaha --remote --json --command "SELECT count(*) AS n FROM vendors" | jq -r '.[0].results[0].n')
+          N=$(pnpm exec wrangler d1 execute vivaha --remote --json --command "SELECT count(*) AS n FROM job_runs WHERE id = 'demo_seed'" | jq -r '.[0].results[0].n')
           if [ "$N" = "0" ]; then pnpm exec wrangler d1 execute vivaha --remote --file seed/demo.sql; fi
+
+      - name: Add free-licence example photos to the Learn guides (once each)
+        env:
+          CLOUDINARY_URL: ${{ secrets.CLOUDINARY_URL }}
+        run: node scripts/import-stock-images.mjs
 
       - name: Pick Gemini models this key can use
         id: ai

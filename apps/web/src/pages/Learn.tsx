@@ -34,7 +34,7 @@ type Article = {
   priceRange: string | null;
   steps: string[];
   faq: { q: string; a: string }[];
-  images: { id: string; url: string }[];
+  images: { id: string; url: string; caption: string | null; credit: string | null }[];
   chatKey: string;
 };
 
@@ -50,11 +50,20 @@ export function LearnArticle() {
       <PageHead title={a.title} back={{ to: "/learn", label: "All guides" }} />
       <p>{a.intro}</p>
       {a.images.length > 0 && (
-        <div className="thumbs">
-          {a.images.map((i) => (
-            <img key={i.id} src={i.url} alt={`${a.serviceName} sample`} loading="lazy" />
-          ))}
-        </div>
+        <>
+          <div className="photo-strip">
+            {a.images.map((i) => (
+              <figure key={i.id}>
+                <img src={i.url} alt={i.caption ?? `${a.serviceName} example`} loading="lazy" />
+                {i.caption && <figcaption>{i.caption}</figcaption>}
+              </figure>
+            ))}
+          </div>
+          <p className="small muted">
+            Example photos, not from Vivaha vendors.
+            {a.images.some((i) => i.credit) && <> Credits: {a.images.filter((i) => i.credit).map((i) => i.credit).join("; ")}.</>}
+          </p>
+        </>
       )}
       {a.priceRange && (
         <div className="card gold">

@@ -9,6 +9,8 @@ import { installFakeAi } from "./fake-ai";
 installFakeAi();
 beforeAll(async () => {
   await applyD1Migrations(env.DB, env.TEST_DEMO_SEED, "demo_seed_extras_test");
+  // These tests use demo vendors as fixtures; the seed switches them off where real vendors exist.
+  await env.DB.prepare("UPDATE vendors SET active = 1 WHERE is_demo = 1").run();
 });
 const future = (days: number) => new Date(Date.now() + days * 86_400_000 + 5.5 * 3_600_000).toISOString().slice(0, 10);
 
@@ -72,7 +74,14 @@ describe("Learn", () => {
   it("is open to guests and shows only published articles", async () => {
     const list = await api("/api/learn");
     expect(list.status).toBe(200);
-    expect(list.json.articles.length).toBe(8);
+    expect(list.json.articles.length).toBe(11);
+    await env.DB.prepare("INSERT INTO images (id, r2_key, service_id, caption, license) VALUES ('stk_t1', 'cld:vivaha/stock-t1', 'svc_catering', 'Banana leaf meal', 'A. Person, CC BY-SA 4.0, Wikimedia Commons')").run();
+    await env.DB.prepare("UPDATE learn_articles SET image_ids_json = '[\"stk_t1\",\"gone\"]' WHERE service_id = 'svc_catering'").run();
+    const withPhoto = await api("/api/learn/catering");
+    // Photos come with caption and credit; ids of deleted images are dropped.
+    expect(withPhoto.json.article.images).toEqual([
+      { id: "stk_t1", url: "/api/images/stk_t1", caption: "Banana leaf meal", credit: "A. Person, CC BY-SA 4.0, Wikimedia Commons" },
+    ]);
     const one = await api("/api/learn/catering");
     expect(one.json.article).toMatchObject({ title: "Wedding catering", chatKey: "service:catering" });
     const admin = await loginAs({ role: "admin" });

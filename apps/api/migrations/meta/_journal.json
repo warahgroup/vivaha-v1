@@ -29,6 +29,20 @@
       "when": 1796646132079,
       "tag": "0003_privacy_push",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1796662126849,
+      "tag": "0004_vendor_partner_status",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1796662245433,
+      "tag": "0005_real_vendors",
+      "breakpoints": true
     }
   ]
 }

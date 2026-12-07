@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
-import { LEAD_STATUSES, MEETING_STATUSES, MEETING_STATUS_FOR_USER, SERVICE_SLUG_RE, LEAD_STATUS_FOR_USER } from "@vivaha/shared";
+import { LEAD_STATUSES, MEETING_STATUSES, VENDOR_PARTNER_STATUSES, MEETING_STATUS_FOR_USER, SERVICE_SLUG_RE, LEAD_STATUS_FOR_USER } from "@vivaha/shared";
 import { aiNotes, leads, meetings, messages, notifications, quotes, services, users, vendors, weddingServices, weddings } from "../../db/schema";
 import { auditQuery } from "../../lib/audit";
 import { readBody } from "../../lib/body";
@@ -16,6 +16,8 @@ const vendorFields = z
     about: z.string().trim().max(500).nullable().optional(),
     phone: z.string().trim().max(20).nullable().optional(),
     priceNotes: z.string().trim().max(1000).nullable().optional(),
+    partnerStatus: z.enum(VENDOR_PARTNER_STATUSES).optional(),
+    adminNotes: z.string().trim().max(2000).nullable().optional(),
     isDemo: z.boolean().optional(),
     active: z.boolean().optional(),
   })

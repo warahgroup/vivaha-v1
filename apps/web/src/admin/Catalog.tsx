@@ -4,9 +4,10 @@ import { ApiError, api, del, patch, post, put } from "../api";
 import { useLoad } from "../hooks";
 import { useAuth } from "../auth";
 import { ErrorBox, Loading, PageHead } from "../ui";
+import { VENDOR_PARTNER_LABELS, VENDOR_PARTNER_STATUSES, type VendorPartnerStatus } from "@vivaha/shared/src/enums";
 
 type Service = { id: string; slug: string; name: string; sort: number; active: boolean };
-type Vendor = { id: string; serviceId: string; name: string; area: string | null; about: string | null; phone: string | null; priceNotes: string | null; isDemo: boolean; active: boolean };
+type Vendor = { id: string; serviceId: string; name: string; area: string | null; about: string | null; phone: string | null; priceNotes: string | null; partnerStatus: VendorPartnerStatus; adminNotes: string | null; isDemo: boolean; active: boolean };
 
 function useServices() {
   return useLoad<{ services: Service[] }>("/api/admin/services");
@@ -89,7 +90,8 @@ export function Vendors() {
               {list.data.vendors.map((v) => (
                 <tr key={v.id} style={v.active ? {} : { opacity: 0.55 }}>
                   <td>
-                    <b>{v.name}</b> {v.isDemo && <span className="pill demo">Demo</span>} {!v.active && <span className="pill red">Off</span>}
+                    <b>{v.name}</b> {v.isDemo && <span className="pill demo">Demo</span>} {!v.active && <span className="pill red">Off</span>}{" "}
+                    {!v.isDemo && v.partnerStatus !== "partner" && <span className="pill">{VENDOR_PARTNER_LABELS[v.partnerStatus]}</span>}
                     <div className="small muted">{v.area}</div>
                   </td>
                   <td>{names.get(v.serviceId)}</td>
@@ -148,6 +150,8 @@ function VendorForm({ v, services, onSave, onCancel }: { v: Partial<Vendor>; ser
           about: f.about || null,
           phone: f.phone || null,
           priceNotes: f.priceNotes || null,
+          partnerStatus: f.partnerStatus ?? "not_contacted",
+          adminNotes: f.adminNotes || null,
           isDemo: Boolean(f.isDemo),
           active: f.active !== false,
         });
@@ -185,6 +189,20 @@ function VendorForm({ v, services, onSave, onCancel }: { v: Partial<Vendor>; ser
       <label className="field">
         Price notes <span className="hint">Admin only, never shown</span>
         <textarea value={f.priceNotes ?? ""} maxLength={1000} onChange={(e) => set("priceNotes", e.target.value)} />
+      </label>
+      <label className="field">
+        Have we talked to them? <span className="hint">Admin only</span>
+        <select value={f.partnerStatus ?? "not_contacted"} onChange={(e) => set("partnerStatus", e.target.value)}>
+          {VENDOR_PARTNER_STATUSES.map((p) => (
+            <option key={p} value={p}>
+              {VENDOR_PARTNER_LABELS[p]}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="field">
+        Admin notes <span className="hint">Admin only: address, website, Google rating, who you spoke to</span>
+        <textarea value={f.adminNotes ?? ""} maxLength={2000} onChange={(e) => set("adminNotes", e.target.value)} />
       </label>
       <label className="check">
         <input type="checkbox" checked={Boolean(f.isDemo)} onChange={(e) => set("isDemo", e.target.checked)} /> Demo vendor (made-up, for testing)

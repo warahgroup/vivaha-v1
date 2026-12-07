@@ -46,3 +46,10 @@ INSERT OR IGNORE INTO learn_articles (id, service_id, title, intro, price_range,
   ('demo_l_gift',  'svc_return_gifts', 'Return gifts',        'A thank-you gift for every guest.', NULL,
    '["Fix the count","Pick a gift type","See samples","Order early for packing time"]',
    '[{"q":"How many should I order?","a":"Guest count plus about ten percent extra is common."}]', 1);
+
+-- Where real vendors exist, demo vendors are not recommended (admin can switch them back on).
+UPDATE vendors SET active = 0 WHERE is_demo = 1 AND service_id IN (SELECT service_id FROM vendors WHERE is_demo = 0);
+
+-- Marker so the deploy never loads the demo data twice.
+INSERT OR IGNORE INTO job_runs (id, job, started_at, finished_at, status, detail)
+  VALUES ('demo_seed', 'demo_seed', CAST(unixepoch('subsec') * 1000 AS integer), CAST(unixepoch('subsec') * 1000 AS integer), 'ok', 'demo data loaded');

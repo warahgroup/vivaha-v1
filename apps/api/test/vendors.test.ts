@@ -8,6 +8,8 @@ const ai = installFakeAi();
 beforeEach(() => ai.reset());
 beforeAll(async () => {
   await applyD1Migrations(env.DB, env.TEST_DEMO_SEED, "demo_seed_vendors_test");
+  // These tests use demo vendors as fixtures; the seed switches them off where real vendors exist.
+  await env.DB.prepare("UPDATE vendors SET active = 1 WHERE is_demo = 1").run();
 });
 
 let k = 0;

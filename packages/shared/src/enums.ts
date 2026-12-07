@@ -107,6 +107,15 @@ export type MuhurthamKind = (typeof MUHURTHAM_KINDS)[number];
 export const JOB_STATUSES = ["running", "ok", "failed"] as const;
 export type JobStatus = (typeof JOB_STATUSES)[number];
 
+/** Admin-only: has Vivaha talked to this vendor yet? Families never see this. */
+export const VENDOR_PARTNER_STATUSES = ["not_contacted", "contacted", "partner"] as const;
+export type VendorPartnerStatus = (typeof VENDOR_PARTNER_STATUSES)[number];
+export const VENDOR_PARTNER_LABELS: Record<VendorPartnerStatus, string> = {
+  not_contacted: "Not contacted yet",
+  contacted: "Talking to them",
+  partner: "Agreed to work with Vivaha",
+};
+
 export const BUDGET_BANDS = [
   "under_3l",
   "3l_to_5l",

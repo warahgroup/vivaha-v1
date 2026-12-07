@@ -39,7 +39,7 @@ describe("sending a message", () => {
     expect(photo.json.messages[0].text).toBe("candid photos please");
     expect(main.json.messages[0].text).toBe("hello main chat");
     const list = await api("/api/chats", { cookie: u.cookie });
-    expect(list.json.chats).toHaveLength(9);
+    expect(list.json.chats).toHaveLength(12);
     expect(list.json.chats[0]).toMatchObject({ chatKey: "assistant", title: "Vivaha Assistant" });
   });
 

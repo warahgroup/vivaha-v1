@@ -1,10 +1,13 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { Hono } from "hono";
-import { learnArticles, services } from "../db/schema";
+import { images, learnArticles, services } from "../db/schema";
 import { fail } from "../lib/errors";
 import type { AppEnv } from "../types";
 
-function publicArticle(a: typeof learnArticles.$inferSelect, svc: { slug: string; name: string }) {
+type ImageInfo = { caption: string | null; credit: string | null };
+
+function publicArticle(a: typeof learnArticles.$inferSelect, svc: { slug: string; name: string }, info: Map<string, ImageInfo> = new Map()) {
+  const ids = (JSON.parse(a.imageIdsJson) as string[]).filter((id) => info.size === 0 || info.has(id));
   return {
     serviceSlug: svc.slug,
     serviceName: svc.name,
@@ -13,7 +16,8 @@ function publicArticle(a: typeof learnArticles.$inferSelect, svc: { slug: string
     priceRange: a.priceRange,
     steps: JSON.parse(a.stepsJson) as string[],
     faq: JSON.parse(a.faqJson) as { q: string; a: string }[],
-    images: (JSON.parse(a.imageIdsJson) as string[]).map((id) => ({ id, url: `/api/images/${id}` })),
+    /** credit: photographer and licence, shown under the photos (free licences need it). */
+    images: ids.map((id) => ({ id, url: `/api/images/${id}`, caption: info.get(id)?.caption ?? null, credit: info.get(id)?.credit ?? null })),
     /** Where the "Open chat" button goes. */
     chatKey: `service:${svc.slug}`,
   };
@@ -40,5 +44,11 @@ export const learnRoutes = new Hono<AppEnv>()
       .where(and(eq(services.slug, c.req.param("slug")), eq(learnArticles.published, true), eq(services.active, true)))
       .get();
     if (!row) return fail(c, 404, "not_found", "No guide for this service yet.");
-    return c.json({ article: publicArticle(row.a, { slug: row.slug, name: row.name }) });
+    const ids = JSON.parse(row.a.imageIdsJson) as string[];
+    const info = new Map<string, ImageInfo>();
+    if (ids.length) {
+      const rows = await c.get("db").select({ id: images.id, caption: images.caption, credit: images.license }).from(images).where(inArray(images.id, ids.slice(0, 50)));
+      for (const r of rows) info.set(r.id, { caption: r.caption, credit: r.credit });
+    }
+    return c.json({ article: publicArticle(row.a, { slug: row.slug, name: row.name }, info) });
   });

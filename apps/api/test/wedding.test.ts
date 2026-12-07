@@ -20,10 +20,10 @@ describe("starting a wedding", () => {
     expect(r.json.error).toBe("consent_required");
   });
 
-  it("creates the wedding with all 8 services Not started and the main chat", async () => {
+  it("creates the wedding with all 11 services Not started and the main chat", async () => {
     const u = await userWithWedding();
     const r = await api("/api/wedding", { cookie: u.cookie });
-    expect(r.json.services).toHaveLength(8);
+    expect(r.json.services).toHaveLength(11);
     expect(r.json.services.every((s: { status: string }) => s.status === "not_started")).toBe(true);
     expect(r.json.services[0]).toMatchObject({ slug: "decoration", label: "Not started" });
     const chats = await env.DB.prepare("SELECT chat_key FROM chats WHERE wedding_id = ?").bind(u.wedding.id).all();
@@ -38,7 +38,7 @@ describe("starting a wedding", () => {
     ]);
     expect(a.json.wedding.id).toBe(b.json.wedding.id);
     const n = await env.DB.prepare("SELECT count(*) AS n FROM wedding_services WHERE wedding_id = ?").bind(a.json.wedding.id).first<{ n: number }>();
-    expect(n?.n).toBe(8);
+    expect(n?.n).toBe(11);
   });
 
   it("never shows one user another user's wedding", async () => {
@@ -129,7 +129,7 @@ describe("dashboard", () => {
     const r = await api("/api/dashboard");
     expect(r.status).toBe(200);
     expect(r.json).toMatchObject({ loggedIn: false, hasWedding: false, nextStep: "login_to_chat" });
-    expect(r.json.services).toHaveLength(8);
+    expect(r.json.services).toHaveLength(11);
   });
 
   it("asks a logged-in user without a wedding to start planning", async () => {
@@ -147,7 +147,7 @@ describe("dashboard", () => {
     const r = await api("/api/dashboard", { cookie: u.cookie });
     expect(r.json.countdown.daysLeft).toBe(5);
     expect(r.json.weddingWeek).toBe(true);
-    expect(r.json.progress).toEqual({ done: 2, total: 8 });
+    expect(r.json.progress).toEqual({ done: 2, total: 11 });
   });
 });
 
