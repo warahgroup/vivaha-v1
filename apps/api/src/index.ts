@@ -4,6 +4,7 @@ import { secureHeaders } from "hono/secure-headers";
 import { createAuth } from "./auth/auth";
 import { loadUser } from "./auth/middleware";
 import { ConfigError } from "./env";
+import { handleCron } from "./jobs/cron";
 import { fail } from "./lib/errors";
 import { adminRoutes } from "./routes/admin";
 import { chatRoutes } from "./routes/chats";
@@ -56,4 +57,9 @@ app.onError((err, c) => {
   return fail(c, 500, "server_error", "Something went wrong on our side. Please try again.");
 });
 
-export default app;
+export default {
+  fetch: app.fetch,
+  scheduled(event, env, ctx) {
+    ctx.waitUntil(handleCron(event.cron, env));
+  },
+} satisfies ExportedHandler<AppEnv["Bindings"]>;

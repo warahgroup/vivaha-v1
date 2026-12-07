@@ -13,8 +13,8 @@ import { BUDGET_BANDS, CORE_SERVICES } from "./enums";
  */
 
 const shortText = (max: number) => z.string().trim().min(1).max(max);
-const textList = (itemMax: number, maxItems = 20) =>
-  z.array(shortText(itemMax)).min(1).max(maxItems);
+/** Lists may be empty: "no longer likes any sample" is a real fact. */
+const textList = (itemMax: number, maxItems = 20) => z.array(shortText(itemMax)).max(maxItems);
 
 const budget = z
   .object({

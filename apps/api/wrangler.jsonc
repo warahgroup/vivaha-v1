@@ -5,6 +5,8 @@
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
   "observability": { "enabled": true },
+  // Every 15 min: memory retries. 20:30 UTC = 02:00 IST: summaries + job health.
+  "triggers": { "crons": ["*/15 * * * *", "30 20 * * *"] },
   "d1_databases": [
     {
       "binding": "DB",

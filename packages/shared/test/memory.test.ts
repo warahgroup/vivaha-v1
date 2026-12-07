@@ -31,7 +31,8 @@ describe("checkFact whitelist", () => {
     expect(checkFact("wedding", "wedding_date", "2027-02").ok).toBe(true);
     expect(checkFact("wedding", "wedding_date", "14/02/2027").ok).toBe(false);
     expect(checkFact("wedding", "venue", "x".repeat(500)).ok).toBe(false);
-    expect(checkFact("decoration", "liked_samples", []).ok).toBe(false);
+    expect(checkFact("decoration", "liked_samples", []).ok).toBe(true);
+    expect(checkFact("decoration", "liked_samples", [""]).ok).toBe(false);
     expect(checkFact("decoration", "liked_samples", Array(21).fill("a")).ok).toBe(false);
   });
 

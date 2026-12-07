@@ -9,6 +9,11 @@ export interface FactWrite {
   key: string;
   value: unknown;
   sourceMsgId?: string | null;
+  /**
+   * Optimistic lock for read-modify-write (adding to a list).
+   * undefined = no check; null = the fact must not exist yet; n = it must still be at version n.
+   */
+  expectVersion?: number | null;
 }
 
 export interface FactActor {
@@ -24,6 +29,10 @@ export interface FactActor {
  * The upsert bumps `version` and records a change row. When the actor is the
  * AI, a fact that an admin set or blocked is left alone (the WHERE on the
  * conflict update), so the AI can never overwrite an admin correction.
+ *
+ * Layout of the returned list: [change, upsert, change, upsert, ...]. Each
+ * upsert returns its row id only if it actually wrote, so the caller can tell
+ * a lost optimistic-lock race (empty result) from a write.
  */
 export function factWriteQueries(db: Db, weddingId: string, writes: FactWrite[], actor: FactActor) {
   const queries = [];
@@ -36,6 +45,12 @@ export function factWriteQueries(db: Db, weddingId: string, writes: FactWrite[],
       actor.type === "ai"
         ? sql`${memoryFacts.setBy} <> 'admin' AND ${memoryFacts.status} <> 'blocked'`
         : sql`1 = 1`;
+    const versionGuard =
+      w.expectVersion === undefined
+        ? sql`1 = 1`
+        : w.expectVersion === null
+          ? sql`0 = 1`
+          : sql`${memoryFacts.version} = ${w.expectVersion}`;
 
     // Change row first, reading the old value, so it records what was there before.
     queries.push(
@@ -63,6 +78,7 @@ export function factWriteQueries(db: Db, weddingId: string, writes: FactWrite[],
               eq(memoryFacts.key, w.key),
               sql`${memoryFacts.valueJson} <> ${valueJson}`,
               aiGuard,
+              versionGuard,
             ),
           ),
       ),
@@ -89,11 +105,21 @@ export function factWriteQueries(db: Db, weddingId: string, writes: FactWrite[],
             version: sql`${memoryFacts.version} + 1`,
             updatedAt: new Date(),
           },
-          setWhere: sql`${memoryFacts.valueJson} <> ${valueJson} AND (${aiGuard})`,
-        }),
+          setWhere: sql`${memoryFacts.valueJson} <> ${valueJson} AND (${aiGuard}) AND (${versionGuard})`,
+        })
+        .returning({ id: memoryFacts.id }),
     );
   }
   return queries;
+}
+
+/** Current facts with versions, for read-modify-write by the extractor. */
+export async function readFactsWithVersion(db: Db, weddingId: string, scopes: string[]) {
+  const rows = await db
+    .select()
+    .from(memoryFacts)
+    .where(and(eq(memoryFacts.weddingId, weddingId), sql`${memoryFacts.scope} IN ${scopes}`));
+  return rows;
 }
 
 /** Facts the AI should see: active ones for the wedding scope plus one service scope. */
