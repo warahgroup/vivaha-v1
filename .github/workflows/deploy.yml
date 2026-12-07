@@ -1,0 +1,83 @@
+name: Deploy to Cloudflare
+# Run from the Actions tab ("Run workflow"). Safe to run again: it only creates what is missing.
+# Required GitHub secrets: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID.
+# Optional GitHub secrets (add later, then run again): GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET,
+#   BOOTSTRAP_ADMIN_EMAIL, TURNSTILE_SECRET, GEMINI_API_KEY, BACKUP_WEBHOOK_SECRET.
+# Optional GitHub variable: TURNSTILE_SITE_KEY (public).
+on:
+  workflow_dispatch:
+concurrency: deploy
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    defaults:
+      run:
+        working-directory: apps/api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+        working-directory: .
+      - name: Test before deploying
+        working-directory: .
+        run: pnpm -r typecheck && pnpm build && pnpm -r test
+
+      - name: Find the workers.dev address
+        id: url
+        run: |
+          SUB=$(curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/subdomain" | jq -r '.result.subdomain // empty')
+          if [ -z "$SUB" ]; then echo "::error::Open Workers & Pages in the Cloudflare dashboard once to choose your workers.dev name, then run again."; exit 1; fi
+          echo "url=https://vivaha-api.$SUB.workers.dev" >> "$GITHUB_OUTPUT"
+
+      - name: Create database and storage if missing
+        run: |
+          ID=$(pnpm exec wrangler d1 list --json | jq -r '.[] | select(.name=="vivaha") | .uuid')
+          if [ -z "$ID" ]; then pnpm exec wrangler d1 create vivaha; ID=$(pnpm exec wrangler d1 list --json | jq -r '.[] | select(.name=="vivaha") | .uuid'); fi
+          sed -i "s/00000000-0000-0000-0000-000000000000/$ID/" wrangler.jsonc
+          for B in vivaha-images vivaha-backups; do
+            pnpm exec wrangler r2 bucket list | grep -q "name:\s*$B$" || pnpm exec wrangler r2 bucket create "$B"
+          done
+
+      - name: Update database tables
+        run: pnpm exec wrangler d1 migrations apply vivaha --remote
+
+      - name: Add demo vendors the first time only
+        run: |
+          N=$(pnpm exec wrangler d1 execute vivaha --remote --json --command "SELECT count(*) AS n FROM vendors" | jq -r '.[0].results[0].n')
+          if [ "$N" = "0" ]; then pnpm exec wrangler d1 execute vivaha --remote --file seed/demo.sql; fi
+
+      - name: Deploy
+        run: |
+          pnpm exec wrangler deploy \
+            --var APP_ENV:production \
+            --var BETTER_AUTH_URL:${{ steps.url.outputs.url }} \
+            --var WEB_ORIGIN:${{ steps.url.outputs.url }} \
+            --var TURNSTILE_SITE_KEY:${{ vars.TURNSTILE_SITE_KEY }}
+
+      - name: Set secrets
+        env:
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          BOOTSTRAP_ADMIN_EMAIL: ${{ secrets.BOOTSTRAP_ADMIN_EMAIL }}
+          TURNSTILE_SECRET: ${{ secrets.TURNSTILE_SECRET }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          BACKUP_WEBHOOK_SECRET: ${{ secrets.BACKUP_WEBHOOK_SECRET }}
+        run: |
+          pnpm exec wrangler secret list --format json > /tmp/existing.json || echo "[]" > /tmp/existing.json
+          node scripts/deploy-secrets.mjs /tmp/existing.json "${{ steps.url.outputs.url }}" /tmp/secrets.json
+          if [ "$(cat /tmp/secrets.json)" != "{}" ]; then pnpm exec wrangler secret bulk /tmp/secrets.json; fi
+          rm -f /tmp/secrets.json
+
+      - name: Check it is live
+        run: |
+          sleep 5
+          curl -fsS "${{ steps.url.outputs.url }}/api/health"
+          echo "Live at ${{ steps.url.outputs.url }}" >> "$GITHUB_STEP_SUMMARY"

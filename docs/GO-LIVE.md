@@ -1,49 +1,34 @@
-# Going live on Cloudflare (free plan)
+# Going live (Cloudflare free plan, deployed from GitHub)
 
-Do these once, in order. Anything marked **secret** is pasted only into Cloudflare or GitHub, never into code or chat.
+Keys are pasted only into GitHub secrets (repo → Settings → Secrets and variables → Actions). Never in code or chat.
+After adding or changing a secret, run Actions → **Deploy to Cloudflare** → Run workflow. It is safe to run any number of times.
 
-## 1. Cloudflare account and database
-1. Sign up at dash.cloudflare.com (free plan).
-2. On your computer, in `apps/api`: `pnpm wrangler login`
-3. `pnpm wrangler d1 create vivaha` and copy the `database_id` it prints into `apps/api/wrangler.jsonc` (replace the zeros).
-4. `pnpm wrangler r2 bucket create vivaha-images` and `pnpm wrangler r2 bucket create vivaha-backups`
-   (R2 needs a card on file even on the free tier; usage stays free at this size.)
-5. `pnpm db:migrate:remote` then, for demo data, `pnpm db:seed-demo:remote`.
-6. In `wrangler.jsonc` set `APP_ENV` to `production`, and `BETTER_AUTH_URL` and `WEB_ORIGIN` to your address, e.g. `https://vivaha-api.<your-subdomain>.workers.dev`.
+## Part 1: get the live link (about 10 minutes)
+1. Make a free account at dash.cloudflare.com.
+2. Open **Workers & Pages** once and accept the free plan, so you get a `<name>.workers.dev` address.
+3. Open **R2 Object Storage** once and enable it (free up to 10 GB; Cloudflare may ask for a card, nothing is charged at this size).
+4. Copy your **Account ID** (right side of the Workers & Pages page).
+5. My Profile → API Tokens → Create Token → template **Edit Cloudflare Workers** → add permission **Account · D1 · Edit** → Create. Copy the token.
+6. In GitHub add secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, then run the deploy.
+   The live link is `https://vivaha-api.<name>.workers.dev` (shown at the end of the run).
+   The workflow creates the database, storage, login secret and push keys itself.
 
-## 2. Google login
-1. console.cloud.google.com → new project "Vivaha" → APIs & Services → OAuth consent screen (External, app name Vivaha).
-2. Credentials → Create OAuth client ID → Web application.
-   - Authorised JavaScript origin: your address from step 1.6
-   - Authorised redirect URI: `<your address>/api/auth/callback/google`
-3. Save the client ID and client secret as secrets (step 4).
+At this point the home page and Learn work. Login needs Part 2.
 
-## 3. Bot protection (Turnstile)
-dash.cloudflare.com → Turnstile → Add site (your address). Put the **site key** in `wrangler.jsonc` vars as `TURNSTILE_SITE_KEY`; the **secret key** goes in step 4.
+## Part 2: Google login, bot check and AI
+1. **Turnstile** (dash.cloudflare.com → Turnstile → Add widget, hostname = your workers.dev address).
+   Site key → GitHub **variable** `TURNSTILE_SITE_KEY`. Secret key → GitHub secret `TURNSTILE_SECRET`.
+2. **Google login** (console.cloud.google.com → APIs & Services → OAuth consent screen: External, name Vivaha; then Credentials → OAuth client ID → Web application).
+   - Authorised JavaScript origin: your live link
+   - Authorised redirect URI: `<live link>/api/auth/callback/google`
+   Secrets: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and `BOOTSTRAP_ADMIN_EMAIL` (the Google email that becomes admin).
+3. **AI**: key from aistudio.google.com → secret `GEMINI_API_KEY`.
+4. Run the deploy again. Log in with the admin email and open `/admin`.
 
-## 4. Secrets (run each in `apps/api`, paste the value when asked)
-```
-pnpm wrangler secret put BETTER_AUTH_SECRET      # any long random string: openssl rand -base64 32
-pnpm wrangler secret put GOOGLE_CLIENT_ID
-pnpm wrangler secret put GOOGLE_CLIENT_SECRET
-pnpm wrangler secret put BOOTSTRAP_ADMIN_EMAIL   # the Google email that becomes the first admin
-pnpm wrangler secret put TURNSTILE_SECRET
-pnpm wrangler secret put GEMINI_API_KEY          # from aistudio.google.com
-pnpm wrangler secret put VAPID_PUBLIC_KEY        # push keys: npx web-push generate-vapid-keys
-pnpm wrangler secret put VAPID_PRIVATE_KEY
-pnpm wrangler secret put VAPID_SUBJECT           # mailto:<your admin email>
-pnpm wrangler secret put BACKUP_WEBHOOK_SECRET   # another long random string
-```
-
-## 5. Deploy
-From the repo root: `pnpm deploy`. Open the address, log in with the admin Google account, and open `/admin`.
-
-## 6. Weekly backup (GitHub Actions)
-In the GitHub repo → Settings → Secrets and variables → Actions, add:
-`CLOUDFLARE_API_TOKEN` (token with D1 edit + R2 edit), `CLOUDFLARE_ACCOUNT_ID`, `BACKUP_WEBHOOK_SECRET` (same as step 4), `VIVAHA_URL` (your address).
-Then Actions → "Weekly database backup" → Run workflow once to check it. If a backup fails or is missing for 8 days, the admin Inbox shows an alert.
+## Part 3: weekly backup
+Add secrets `BACKUP_WEBHOOK_SECRET` (any long random text) and `VIVAHA_URL` (your live link), run the deploy once more, then Actions → Weekly database backup → Run workflow to check it.
 
 ## Before real families use it
 - Read and approve the privacy policy text (`apps/web/src/pages/Privacy.tsx`).
-- The free Gemini key may use chats to improve Google's models. Switch to a paid key before real families chat.
+- The free Gemini key may let Google use chats to improve its models. Use a paid key before real families chat.
 - Add the muhurtham calendar (dates to avoid) so the date warning works.
