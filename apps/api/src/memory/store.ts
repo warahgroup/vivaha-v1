@@ -122,7 +122,7 @@ export async function readFactsWithVersion(db: Db, weddingId: string, scopes: st
   return rows;
 }
 
-/** Facts the AI should see: active ones for the wedding scope plus one service scope. */
+/** Facts the AI should see: active ones for the wedding scope plus one service scope ("*" = every service). */
 export async function readFacts(db: Db, weddingId: string, serviceSlug?: string) {
   const rows = await db
     .select({ scope: memoryFacts.scope, key: memoryFacts.key, valueJson: memoryFacts.valueJson })
@@ -131,9 +131,11 @@ export async function readFacts(db: Db, weddingId: string, serviceSlug?: string)
       and(
         eq(memoryFacts.weddingId, weddingId),
         eq(memoryFacts.status, "active"),
-        serviceSlug
-          ? sql`${memoryFacts.scope} IN ('wedding', ${serviceSlug})`
-          : eq(memoryFacts.scope, "wedding"),
+        serviceSlug === "*"
+          ? undefined
+          : serviceSlug
+            ? sql`${memoryFacts.scope} IN ('wedding', ${serviceSlug})`
+            : eq(memoryFacts.scope, "wedding"),
       ),
     );
   return rows.map((r) => ({ scope: r.scope, key: r.key, value: JSON.parse(r.valueJson) as unknown }));

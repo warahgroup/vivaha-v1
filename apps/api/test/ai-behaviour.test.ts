@@ -1,0 +1,85 @@
+import { env } from "cloudflare:workers";
+import { beforeEach, describe, expect, it } from "vitest";
+import { getDb } from "../src/db/client";
+import { buildSystem, CANNED, SYSTEM_RULES } from "../src/chat/prompt";
+import { factWriteQueries } from "../src/memory/store";
+import { api, loginAs } from "./helpers";
+import { installFakeAi } from "./fake-ai";
+
+const ai = installFakeAi();
+beforeEach(() => ai.reset());
+const db = getDb(env.DB);
+
+let k = 0;
+const cid = () => `beh_${++k}_${Math.random().toString(36).slice(2, 10)}`;
+async function family() {
+  const u = await loginAs();
+  const w = await api("/api/wedding", { cookie: u.cookie, method: "POST" });
+  return { ...u, weddingId: w.json.wedding?.id ?? w.json.id };
+}
+const send = (cookie: string, text: string, chatKey = "assistant") =>
+  api(`/api/chats/${chatKey}/messages`, { cookie, method: "POST", body: { clientMsgId: cid(), text } });
+
+const base = { today: "2026-12-07", chatTitle: "Main chat", serviceNames: ["Decoration"], serviceFacts: [], serviceStatuses: [], aiNotes: [], vendors: [], summary: null, requests: [], quotes: [] };
+
+describe("how Vivaha talks", () => {
+  it("the rules ask for short, human replies that do not always end in a question", () => {
+    expect(SYSTEM_RULES).toContain("Most replies should NOT end with a question");
+    expect(SYSTEM_RULES).toContain("Ask ONE question, never a list");
+    expect(SYSTEM_RULES).toContain("never ask the city");
+    expect(SYSTEM_RULES).toContain("Greet only in your first reply");
+    expect(SYSTEM_RULES).toContain("show them straight away");
+    expect(SYSTEM_RULES).toContain("You cannot book, confirm, send requests or notify anyone yourself");
+    expect(SYSTEM_RULES).toContain("You are an AI assistant, not a person");
+    expect(SYSTEM_RULES).toContain("never answer it in English or formal Tamil");
+    expect(CANNED.injection.trim().endsWith("?")).toBe(false);
+  });
+
+  it("lists only the core details that are still missing", () => {
+    const s = buildSystem({ ...base, weddingFacts: [{ key: "budget", value: { band: "5_10l", amountInr: 500000 } }, { key: "wedding_date", value: "2027-02-15" }] });
+    expect(s).toContain("NOT KNOWN YET: guest count, venue.");
+    const all = buildSystem({ ...base, weddingFacts: ["budget", "wedding_date", "guest_count", "venue"].map((key) => ({ key, value: key === "guest_count" ? 300 : "x" })) });
+    expect(all).not.toContain("NOT KNOWN YET");
+  });
+
+  it("tells the AI not to greet twice and not to end two replies in a row with a question", () => {
+    const first = buildSystem({ ...base, weddingFacts: [], turn: { firstReply: true, lastEndedWithQuestion: false } });
+    expect(first).toContain("This is your first reply");
+    const later = buildSystem({ ...base, weddingFacts: [], turn: { firstReply: false, lastEndedWithQuestion: true } });
+    expect(later).toContain("don't greet again");
+    expect(later).toContain("Your last reply ended with a question");
+  });
+
+  it("works out the turn hints from the real chat", async () => {
+    const systems: string[] = [];
+    ai.setReply((req) => {
+      systems.push(req.system);
+      return systems.length === 1 ? "Vanakkam! When is the wedding?" : "Got it.";
+    });
+    const u = await family();
+    await send(u.cookie, "Hi, we are planning our wedding");
+    await send(u.cookie, "February");
+    await send(u.cookie, "ok");
+    expect(systems[0]).toContain("This is your first reply");
+    expect(systems[1]).toContain("don't greet again");
+    expect(systems[1]).toContain("Your last reply ended with a question");
+    expect(systems[2]).not.toContain("Your last reply ended with a question");
+  });
+
+  it("the main chat knows what the family said in a service chat, and only this family's", async () => {
+    const a = await family();
+    const b = await family();
+    const wa = (await env.DB.prepare("SELECT id FROM weddings WHERE owner_user_id = ?").bind(a.id).first<{ id: string }>())!.id;
+    const q = factWriteQueries(db, wa, [{ scope: "decoration", key: "style_preferences", value: ["traditional"] }], { type: "ai", id: null });
+    await db.batch(q as [(typeof q)[number], ...typeof q]);
+    let system = "";
+    ai.setReply((req) => {
+      system = req.system;
+      return "Here you go.";
+    });
+    await send(a.cookie, "Show me some decoration options");
+    expect(system).toContain("Decoration, Style likes: traditional");
+    await send(b.cookie, "Show me some decoration options");
+    expect(system).not.toContain("traditional");
+  });
+});

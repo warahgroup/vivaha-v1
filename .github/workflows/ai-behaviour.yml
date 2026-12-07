@@ -1,0 +1,30 @@
+name: AI behaviour check
+# Manual: talks to the real chat model with the real system prompt through test conversations
+# (English, Tamil, Thanglish, mixed, short, long, returning, saved/missing details, vendors and booking).
+# Nothing touches the live site or its database. Transcripts are attached to the run.
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+      GROQ_MODEL: ${{ vars.GROQ_MODEL || 'openai/gpt-oss-120b' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Run the test conversations
+        run: |
+          npx --yes esbuild@0.28.2 apps/api/scripts/ai-behaviour.ts --bundle --platform=node --format=esm --outfile=/tmp/aib.mjs --log-level=warning
+          node /tmp/aib.mjs ai-behaviour.md
+          cat ai-behaviour.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ai-behaviour
+          path: ai-behaviour.md

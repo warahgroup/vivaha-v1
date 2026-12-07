@@ -207,7 +207,7 @@ describe("recall across a long chat", () => {
     const r = await send("Which decoration did I like?");
     expect(r.status).toBe(200);
     const req = ai.calls.at(-1)!;
-    expect(req.system).toContain('Samples you liked: ["Decoration 1"]');
+    expect(req.system).toContain('Samples you liked: Decoration 1');
     // The model got memory + summary + a few recent messages, not 100 messages.
     expect(req.messages.length).toBeLessThanOrEqual(9);
     expect(req.messages.some((m) => m.text === "I like Decoration 1")).toBe(false);

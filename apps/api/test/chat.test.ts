@@ -125,7 +125,7 @@ describe("what the AI is given", () => {
     await send(u.cookie, "message 11", "service:decoration");
     await send(u.cookie, "message 12", "service:decoration");
     const last = ai.calls.at(-1)!;
-    expect(last.system).toContain("Samples you liked: [\"Decoration 1\"]");
+    expect(last.system).toContain("Samples you liked: Decoration 1");
     expect(last.system).toContain("Guest count: 500");
     expect(last.system).toContain("Wants short answers");
     expect(last.system).toContain("Decoration: Not started");

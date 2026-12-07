@@ -26,7 +26,8 @@ export async function buildContext(
 ) {
   const serviceSlug = service?.slug ?? null;
   const [facts, statusRows, notes, vendorRows, recent, svcRows] = await Promise.all([
-    readFacts(db, chat.weddingId, serviceSlug ?? undefined),
+    // Main chat: all scopes, so "I like traditional decoration" said in the Decoration chat is known here too.
+    readFacts(db, chat.weddingId, serviceSlug ?? "*"),
     db
       .select({ name: services.name, status: weddingServices.status })
       .from(weddingServices)
@@ -82,13 +83,20 @@ export async function buildContext(
       ])
     : [[], []];
 
+  const svcName = new Map(svcRows.map((s) => [s.slug, s.name]));
   const system = buildSystem({
     today: todayIST(),
     chatTitle: service ? `${service.name} chat` : "Main Vivaha assistant chat (all services)",
     serviceNames: svcRows.map((s) => s.name),
     switchTargets: service ? undefined : svcRows.map((s) => ({ slug: s.slug, name: s.name })),
     weddingFacts: facts.filter((f) => f.scope === "wedding"),
-    serviceFacts: facts.filter((f) => f.scope !== "wedding"),
+    serviceFacts: facts
+      .filter((f) => f.scope !== "wedding")
+      .map((f) => ({ key: f.key, value: f.value, serviceName: service ? undefined : (svcName.get(f.scope) ?? f.scope) })),
+    turn: {
+      firstReply: !chat.summaryText && !recent.some((m) => m.role === "assistant"),
+      lastEndedWithQuestion: /[?？]\s*$/.test(recent.find((m) => m.role === "assistant")?.text.replace(/\[(v\d+|switch:[a-z_]+)\]/g, "").trim() ?? ""),
+    },
     serviceStatuses: statusRows.map((s) => ({ name: s.name, label: SERVICE_STATUS_LABELS[s.status].label })),
     aiNotes: [...notes.map((n) => n.text), ...vendorNotes.map((n) => `About ${vendorName.get(n.vendorId!)}: ${n.text}`)],
     vendors: vendorRows.map((v, i) => ({
