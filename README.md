@@ -16,6 +16,7 @@ Plan: see the "Vivaha V1 build plan" doc.
 pnpm install
 pnpm test                 # all tests (API tests run inside the Workers runtime with a local D1)
 pnpm typecheck
+pnpm e2e                  # browser tests (mobile, tablet, desktop) against a local Worker in preview mode; see VIVAHA_TEST_REPORT.md
 cd apps/api
 pnpm db:generate          # new migration after editing src/db/schema.ts
 pnpm db:migrate:local     # apply migrations to the local D1
