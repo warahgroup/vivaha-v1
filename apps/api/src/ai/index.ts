@@ -33,7 +33,7 @@ export function getAi(env: Env): AiProvider {
     if (!gemini) requireSecret(env, "GEMINI_API_KEY"); // throws a clear "missing key" error
     return gemini!;
   }
-  const groq = groqProvider({ apiKey: env.GROQ_API_KEY, model: env.GROQ_MODEL || "llama-3.3-70b-versatile" });
+  const groq = groqProvider({ apiKey: env.GROQ_API_KEY, model: env.GROQ_MODEL || "openai/gpt-oss-120b" });
   if (!gemini) return groq;
   // Groq answers chat (fast, free plan); background jobs stay on Gemini so the two quotas add up.
   const chat = withFallback(groq, gemini, "groq");

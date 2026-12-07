@@ -87,7 +87,7 @@ jobs:
             --var DEMO_MODE:${{ vars.DEMO_MODE || 'off' }} \
             --var AI_CHAT_MODEL:${{ steps.ai.outputs.chat }} \
             --var AI_LIGHT_MODEL:${{ steps.ai.outputs.light }} \
-            --var GROQ_MODEL:${{ vars.GROQ_MODEL || 'llama-3.3-70b-versatile' }}
+            --var GROQ_MODEL:${{ vars.GROQ_MODEL || 'openai/gpt-oss-120b' }}
 
       - name: Set secrets
         env:
@@ -110,6 +110,12 @@ jobs:
         env:
           CLOUDINARY_URL: ${{ secrets.CLOUDINARY_URL }}
         run: node scripts/check-cloudinary.mjs
+
+      - name: Check Groq chat model
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GROQ_MODEL: ${{ vars.GROQ_MODEL || 'openai/gpt-oss-120b' }}
+        run: node scripts/check-groq.mjs
 
       - name: Check it is live
         run: |

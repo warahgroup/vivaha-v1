@@ -31,6 +31,8 @@ export function groqProvider(cfg: GroqConfig): AiProvider {
         ],
         max_completion_tokens: req.maxOutputTokens,
         ...(req.json ? { response_format: { type: "json_object" } } : {}),
+        // gpt-oss models think before answering; "low" keeps replies fast and leaves tokens for the answer.
+        ...(cfg.model.startsWith("openai/gpt-oss") ? { reasoning_effort: "low" } : {}),
       };
       let res: Response;
       try {
