@@ -15,6 +15,9 @@ export interface Env {
   AI_LIGHT_MODEL?: string;
   /** Optional Cloudflare AI Gateway base URL for the provider. */
   AI_GATEWAY_BASE?: string;
+  /** "on" turns on preview mode (dummy login, offline AI if no key). Needs DEMO_PASSCODE too. Turn off before launch. */
+  DEMO_MODE?: string;
+  DEMO_PASSCODE?: string;
   // ---- secrets ----
   /** Google account that becomes admin on first login (warahgroup@gmail.com). */
   BOOTSTRAP_ADMIN_EMAIL?: string;

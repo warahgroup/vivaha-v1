@@ -11,7 +11,7 @@ describe("endpoints the web app needs", () => {
   it("serves public config without secrets", async () => {
     const r = await api("/api/config");
     expect(r.status).toBe(200);
-    expect(Object.keys(r.json).sort()).toEqual(["photosEnabled", "turnstileSiteKey", "vapidPublicKey"]);
+    expect(Object.keys(r.json).sort()).toEqual(["demoMode", "photosEnabled", "turnstileSiteKey", "vapidPublicKey"]);
     expect(r.json.photosEnabled).toBe(true);
   });
 

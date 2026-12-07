@@ -5,6 +5,7 @@ import type { Db } from "../db/client";
 import { accounts, sessions, users, verifications } from "../db/schema";
 import { ConfigError, requireSecret, type Env } from "../env";
 import { isBootstrapAdmin } from "./admin";
+import { demoOn } from "../demo/mode";
 
 const DAY = 60 * 60 * 24;
 
@@ -14,7 +15,11 @@ const DAY = 60 * 60 * 24;
  */
 export function createAuth(env: Env, db: Db) {
   const turnstileSecret = env.TURNSTILE_SECRET;
-  if (env.APP_ENV === "production" && !turnstileSecret) {
+  // In preview mode Google may not be set up yet: placeholders keep demo sessions working; Google login just fails.
+  const demo = demoOn(env);
+  const googleId = demo && !env.GOOGLE_CLIENT_ID ? "not-configured" : requireSecret(env, "GOOGLE_CLIENT_ID");
+  const googleSecret = demo && !env.GOOGLE_CLIENT_SECRET ? "not-configured" : requireSecret(env, "GOOGLE_CLIENT_SECRET");
+  if (env.APP_ENV === "production" && !turnstileSecret && !demo) {
     throw new ConfigError("Missing secret TURNSTILE_SECRET (required in production)");
   }
 
@@ -31,8 +36,8 @@ export function createAuth(env: Env, db: Db) {
     emailAndPassword: { enabled: false },
     socialProviders: {
       google: {
-        clientId: requireSecret(env, "GOOGLE_CLIENT_ID"),
-        clientSecret: requireSecret(env, "GOOGLE_CLIENT_SECRET"),
+        clientId: googleId,
+        clientSecret: googleSecret,
         prompt: "select_account",
       },
     },

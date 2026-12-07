@@ -2,7 +2,8 @@ import { Link, NavLink, Route, Routes } from "react-router";
 import { post } from "../api";
 import { useAuth } from "../auth";
 import { formatWhen, useLoad } from "../hooks";
-import { ErrorBox, Loading, PageHead } from "../ui";
+import { DemoBar, ErrorBox, Loading, LoginSheet, PageHead } from "../ui";
+import { useState } from "react";
 import { CustomerDetail, Customers } from "./Customers";
 import { Leads, Meetings } from "./Leads";
 import { Images, LearnEditor, LearnList, Vendors } from "./Catalog";
@@ -20,16 +21,21 @@ const NAV = [
 
 export default function Admin() {
   const { user, loading } = useAuth();
+  const [login, setLogin] = useState(false);
   if (loading) return <Loading />;
   if (!user || user.role !== "admin") {
     return (
       <div className="app">
         <div className="page">
           <h1>Admins only</h1>
-          <p>This page is for Vivaha staff. Log in with an admin Google account.</p>
-          <Link className="btn" to="/">
+          <p>This page is for Vivaha staff. Log in with an admin account.</p>
+          <button className="btn" onClick={() => setLogin(true)}>
+            Log in
+          </button>
+          <Link className="btn secondary" to="/">
             Go to Home
           </Link>
+          {login && <LoginSheet reason="Log in with your admin account." onClose={() => setLogin(false)} returnTo="/admin" />}
         </div>
       </div>
     );
@@ -44,6 +50,7 @@ export default function Admin() {
           <span className="spacer" />
           <Link to="/">Open app</Link>
         </header>
+        <DemoBar />
         <nav className="admin-nav">
           {NAV.map((n) => (
             <NavLink key={n.to} to={n.to} end={n.end}>

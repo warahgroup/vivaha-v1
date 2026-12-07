@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { Link, NavLink, Navigate, Outlet, useLocation } from "react-router";
 import { useAuth } from "./auth";
-import { LoginSheet, Loading } from "./ui";
+import { DemoBar, LoginSheet, Loading } from "./ui";
 
 /** Four tabs only, each with an icon AND a word, so nobody has to guess. */
 const TABS = [
@@ -31,6 +31,7 @@ export function Layout() {
           </Link>
         )}
       </header>
+      <DemoBar />
       <Outlet />
       {!inChat && (
         <div className="bottomnav">

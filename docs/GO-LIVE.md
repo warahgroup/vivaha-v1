@@ -15,6 +15,11 @@ After adding or changing a secret, run Actions → **Deploy to Cloudflare** → 
 
 At this point the home page and Learn work. Login needs Part 2.
 
+## Preview mode (check every flow before setting up Google)
+Add GitHub secret `DEMO_PASSCODE` (any word you choose) and run the deploy. The login button then asks for that passcode and lets you
+enter as an example family or as the admin. Chat gives sample replies until a Gemini key is added.
+**Before real launch:** add GitHub variable `DEMO_MODE` = `off` and run the deploy. Demo logins stop working at once.
+
 ## Part 2: Google login, bot check and AI
 1. **Turnstile** (dash.cloudflare.com → Turnstile → Add widget, hostname = your workers.dev address).
    Site key → GitHub **variable** `TURNSTILE_SITE_KEY`. Secret key → GitHub secret `TURNSTILE_SECRET`.

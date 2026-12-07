@@ -4,6 +4,8 @@ name: Deploy to Cloudflare
 # Optional GitHub secrets (add later, then run again): GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET,
 #   BOOTSTRAP_ADMIN_EMAIL, TURNSTILE_SECRET, GEMINI_API_KEY, BACKUP_WEBHOOK_SECRET.
 # Optional GitHub variable: TURNSTILE_SITE_KEY (public).
+# Preview mode: secret DEMO_PASSCODE turns on dummy login with example data. Before launch set the
+#   GitHub variable DEMO_MODE to off and run again.
 on:
   workflow_dispatch:
 concurrency: deploy
@@ -67,7 +69,8 @@ jobs:
             --var APP_ENV:production \
             --var BETTER_AUTH_URL:${{ steps.url.outputs.url }} \
             --var WEB_ORIGIN:${{ steps.url.outputs.url }} \
-            --var TURNSTILE_SITE_KEY:${{ vars.TURNSTILE_SITE_KEY }}
+            --var TURNSTILE_SITE_KEY:${{ vars.TURNSTILE_SITE_KEY }} \
+            --var DEMO_MODE:${{ vars.DEMO_MODE || 'on' }}
 
       - name: Set secrets
         env:
@@ -77,6 +80,7 @@ jobs:
           TURNSTILE_SECRET: ${{ secrets.TURNSTILE_SECRET }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           BACKUP_WEBHOOK_SECRET: ${{ secrets.BACKUP_WEBHOOK_SECRET }}
+          DEMO_PASSCODE: ${{ secrets.DEMO_PASSCODE }}
         run: |
           pnpm exec wrangler secret list --format json > /tmp/existing.json || echo "[]" > /tmp/existing.json
           node scripts/deploy-secrets.mjs /tmp/existing.json "${{ steps.url.outputs.url }}" /tmp/secrets.json

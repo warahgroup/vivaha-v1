@@ -20,6 +20,8 @@ import { planRoutes } from "./routes/plan";
 import { shareRoutes } from "./routes/share";
 import { internalRoutes } from "./routes/internal";
 import { weddingRoutes } from "./routes/wedding";
+import { demoOn } from "./demo/mode";
+import { demoRoutes } from "./demo/routes";
 import type { AppEnv } from "./types";
 
 const app = new Hono<AppEnv>();
@@ -63,12 +65,14 @@ app.route("/api/notifications", notificationRoutes);
 app.route("/api/share", shareRoutes);
 app.route("/api/images", imageRoutes);
 app.route("/api/internal", internalRoutes);
+app.route("/api/demo", demoRoutes);
 /** Public settings the web app needs: push key and the Turnstile site key (both public by design). */
 app.get("/api/config", (c) =>
   c.json({
     vapidPublicKey: c.env.VAPID_PUBLIC_KEY ?? null,
     turnstileSiteKey: c.env.TURNSTILE_SITE_KEY || null,
     photosEnabled: Boolean(c.env.IMAGES),
+    demoMode: demoOn(c.env),
   }),
 );
 app.route("/api", serviceRoutes);

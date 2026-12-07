@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, Navigate } from "react-router";
 import { ApiError } from "./api";
-import { startGoogleLogin, useAuth } from "./auth";
+import { demoLogin, startGoogleLogin, useAuth } from "./auth";
 
 /** Every screen starts with a title and one plain sentence saying what the screen is for. */
 export function PageHead({ title, what, back }: { title: string; what?: string; back?: { to: string; label: string } }) {
@@ -103,6 +103,7 @@ export function LoginSheet({ onClose, reason, returnTo }: { onClose: () => void;
     }
   }
 
+  if (config.demoMode) return <DemoLoginSheet onClose={onClose} />;
   return (
     <Sheet title="Continue with Google" onClose={onClose}>
       <p>{reason}</p>
@@ -118,5 +119,76 @@ export function LoginSheet({ onClose, reason, returnTo }: { onClose: () => void;
         By continuing you agree to our <Link to="/privacy">privacy policy</Link>.
       </p>
     </Sheet>
+  );
+}
+
+function DemoLoginSheet({ onClose }: { onClose: () => void }) {
+  const [code, setCode] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  async function go(as: "family" | "admin") {
+    setBusy(true);
+    setErr(null);
+    try {
+      await demoLogin(code, as);
+    } catch (e) {
+      setErr((e as Error).message);
+      setBusy(false);
+    }
+  }
+  return (
+    <Sheet title="Preview login" onClose={onClose}>
+      <p>
+        This is a <b>preview</b> of Vivaha with example data. Google login comes later. Chat replies are sample replies until the AI key is added.
+      </p>
+      <label className="field">
+        Preview passcode
+        <input type="text" autoComplete="off" value={code} onChange={(e) => setCode(e.target.value)} />
+      </label>
+      <ErrorBox error={err} />
+      <button className="btn big" disabled={!code || busy} onClick={() => go("family")}>
+        Enter as a family (Priya &amp; Karthik)
+      </button>
+      <button className="btn secondary" disabled={!code || busy} onClick={() => go("admin")}>
+        Enter as Vivaha admin
+      </button>
+    </Sheet>
+  );
+}
+
+/** A thin bar on every screen while preview mode is on, with a way to start the example over. */
+export function DemoBar() {
+  const { config, user } = useAuth();
+  const [busy, setBusy] = useState(false);
+  if (!config.demoMode) return null;
+  async function reset() {
+    if (!window.confirm("Start the demo over? All changes to the example family are undone.")) return;
+    setBusy(true);
+    await fetch("/api/demo/reset", { method: "POST", credentials: "same-origin" }).catch(() => {});
+    window.location.href = "/";
+  }
+  return (
+    <div style={{ background: "#e9e4f5", color: "#3b2f66", fontSize: "0.85rem", padding: "6px 16px", display: "flex", gap: 8, flexWrap: "wrap" }}>
+      <span>
+        <b>Preview mode</b>: example data, sample chat replies.
+      </span>
+      {user && (
+        <>
+          <button className="linklike" style={{ color: "inherit" }} disabled={busy} onClick={reset}>
+            Reset demo
+          </button>
+          <button
+            className="linklike"
+            style={{ color: "inherit" }}
+            onClick={async () => {
+              await fetch("/api/auth/sign-out", { method: "POST", credentials: "same-origin" }).catch(() => {});
+              window.location.href = "/";
+            }}
+          >
+            Switch user
+          </button>
+        </>
+      )}
+    </div>
   );
 }

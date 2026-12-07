@@ -7,6 +7,7 @@ import { fail } from "../lib/errors";
 import type { AppEnv, UserRow } from "../types";
 import { isBootstrapAdmin } from "./admin";
 import { createAuth } from "./auth";
+import { demoOn, isDemoEmail } from "../demo/mode";
 
 const HOUR = 60 * 60 * 1000;
 
@@ -26,6 +27,8 @@ export const loadUser = createMiddleware<AppEnv>(async (c, next) => {
     const session = await auth.api.getSession({ headers: c.req.raw.headers });
     if (session) {
       let user = await db.query.users.findFirst({ where: eq(users.id, session.user.id) });
+      // Demo accounts stop working the moment preview mode is switched off.
+      if (user && isDemoEmail(user.email) && !demoOn(c.env)) user = undefined;
       if (user) user = await promoteBootstrapAdmin(c.env, db, user);
       if (user) await touchLastActive(db, user);
       c.set("user", user ?? null);
