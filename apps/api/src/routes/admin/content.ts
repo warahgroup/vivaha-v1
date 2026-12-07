@@ -53,6 +53,9 @@ export const adminContentRoutes = new Hono<AppEnv>()
   })
 
   .post("/images", async (c) => {
+    if (!c.env.IMAGES) {
+      return fail(c, 503, "storage_off", "Photo storage (Cloudflare R2) is not turned on yet. Turn on R2 in Cloudflare and run the deploy again.");
+    }
     const form = await c.req.formData().catch(() => null);
     const file = form?.get("file");
     if (!form || !(file instanceof File)) return fail(c, 400, "no_file", "Choose an image to upload.");
@@ -92,7 +95,7 @@ export const adminContentRoutes = new Hono<AppEnv>()
       db.delete(images).where(eq(images.id, img.id)),
       auditQuery(db, { actorId: admin.id, action: "image_delete", entity: "image", entityId: img.id, before: img }),
     ]);
-    await c.env.IMAGES.delete(img.r2Key);
+    await c.env.IMAGES?.delete(img.r2Key);
     return c.json({ ok: true });
   })
 

@@ -8,7 +8,7 @@ import type { AppEnv } from "../types";
 export const imageRoutes = new Hono<AppEnv>().get("/:id", async (c) => {
   const row = await c.get("db").query.images.findFirst({ where: eq(images.id, c.req.param("id")) });
   if (!row) return fail(c, 404, "not_found", "Image not found.");
-  const obj = await c.env.IMAGES.get(row.r2Key);
+  const obj = c.env.IMAGES ? await c.env.IMAGES.get(row.r2Key) : null;
   if (!obj) return fail(c, 404, "not_found", "Image not found.");
   return new Response(obj.body, {
     headers: {

@@ -42,9 +42,16 @@ jobs:
           ID=$(pnpm exec wrangler d1 list --json | jq -r '.[] | select(.name=="vivaha") | .uuid')
           if [ -z "$ID" ]; then pnpm exec wrangler d1 create vivaha; ID=$(pnpm exec wrangler d1 list --json | jq -r '.[] | select(.name=="vivaha") | .uuid'); fi
           sed -i "s/00000000-0000-0000-0000-000000000000/$ID/" wrangler.jsonc
-          for B in vivaha-images vivaha-backups; do
-            pnpm exec wrangler r2 bucket list | grep -q "name:\s*$B$" || pnpm exec wrangler r2 bucket create "$B"
-          done
+          # R2 (photo storage) needs a card on file. Until it is on, deploy without it: photo upload shows "off".
+          # Turning R2 on later and running this workflow again switches photos on automatically.
+          if LIST=$(pnpm exec wrangler r2 bucket list 2>/dev/null); then
+            for B in vivaha-images vivaha-backups; do
+              echo "$LIST" | grep -q "name:\s*$B$" || pnpm exec wrangler r2 bucket create "$B"
+            done
+          else
+            echo "::warning::R2 is not turned on in Cloudflare. Deploying without photo storage."
+            sed -i '/"r2_buckets"/d' wrangler.jsonc
+          fi
 
       - name: Update database tables
         run: pnpm exec wrangler d1 migrations apply vivaha --remote

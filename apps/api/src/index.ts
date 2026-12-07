@@ -65,7 +65,11 @@ app.route("/api/images", imageRoutes);
 app.route("/api/internal", internalRoutes);
 /** Public settings the web app needs: push key and the Turnstile site key (both public by design). */
 app.get("/api/config", (c) =>
-  c.json({ vapidPublicKey: c.env.VAPID_PUBLIC_KEY ?? null, turnstileSiteKey: c.env.TURNSTILE_SITE_KEY ?? null }),
+  c.json({
+    vapidPublicKey: c.env.VAPID_PUBLIC_KEY ?? null,
+    turnstileSiteKey: c.env.TURNSTILE_SITE_KEY || null,
+    photosEnabled: Boolean(c.env.IMAGES),
+  }),
 );
 app.route("/api", serviceRoutes);
 app.route("/api/admin", adminRoutes);

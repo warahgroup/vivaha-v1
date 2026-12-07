@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import { ApiError, api, del, patch, post, put } from "../api";
 import { useLoad } from "../hooks";
+import { useAuth } from "../auth";
 import { ErrorBox, Loading, PageHead } from "../ui";
 
 type Service = { id: string; slug: string; name: string; sort: number; active: boolean };
@@ -398,6 +399,8 @@ async function compress(file: File): Promise<Blob> {
 }
 
 export function Images() {
+  const { config } = useAuth();
+  const photosEnabled = config.photosEnabled;
   const svc = useServices();
   const vendors = useLoad<{ vendors: Vendor[] }>("/api/admin/vendors");
   const { data, error, reload } = useLoad<{ images: Img[] }>("/api/admin/images");
@@ -442,6 +445,9 @@ export function Images() {
   return (
     <div className="page">
       <PageHead title="Images" what="Sample photos for vendors and Learn articles. Photos are shrunk on this device before upload." />
+      {!photosEnabled && (
+        <div className="notice">Photo upload is off: Cloudflare R2 storage is not turned on yet. Turn on R2 in Cloudflare, then run the deploy again.</div>
+      )}
       <form className="card" onSubmit={upload}>
         <h2>Upload a photo</h2>
         <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
@@ -483,7 +489,7 @@ export function Images() {
           <input type="checkbox" checked={isDemo} onChange={(e) => setIsDemo(e.target.checked)} /> Demo photo (not a real vendor’s work)
         </label>
         {msg && <div className="notice">{msg}</div>}
-        <button className="btn" disabled={!file || busy}>
+        <button className="btn" disabled={!file || busy || !photosEnabled}>
           {busy ? "Uploading…" : "Upload"}
         </button>
       </form>

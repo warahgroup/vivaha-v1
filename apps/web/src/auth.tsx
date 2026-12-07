@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { ApiError, get, post, type User } from "./api";
 
-type Config = { vapidPublicKey: string | null; turnstileSiteKey: string | null };
+type Config = { vapidPublicKey: string | null; turnstileSiteKey: string | null; photosEnabled: boolean };
 
 type AuthState = {
   user: User | null;
@@ -16,7 +16,7 @@ const Ctx = createContext<AuthState | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
-  const [config, setConfig] = useState<Config>({ vapidPublicKey: null, turnstileSiteKey: null });
+  const [config, setConfig] = useState<Config>({ vapidPublicKey: null, turnstileSiteKey: null, photosEnabled: true });
 
   const refresh = useCallback(async () => {
     try {
