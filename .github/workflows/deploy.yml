@@ -64,6 +64,14 @@ jobs:
           N=$(pnpm exec wrangler d1 execute vivaha --remote --json --command "SELECT count(*) AS n FROM vendors" | jq -r '.[0].results[0].n')
           if [ "$N" = "0" ]; then pnpm exec wrangler d1 execute vivaha --remote --file seed/demo.sql; fi
 
+      - name: Pick Gemini models this key can use
+        id: ai
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          WANT_CHAT: ${{ vars.AI_CHAT_MODEL }}
+          WANT_LIGHT: ${{ vars.AI_LIGHT_MODEL }}
+        run: node scripts/check-gemini.mjs
+
       - name: Deploy
         run: |
           pnpm exec wrangler deploy \
@@ -71,7 +79,9 @@ jobs:
             --var BETTER_AUTH_URL:${{ steps.url.outputs.url }} \
             --var WEB_ORIGIN:${{ steps.url.outputs.url }} \
             --var TURNSTILE_SITE_KEY:${{ vars.TURNSTILE_SITE_KEY }} \
-            --var DEMO_MODE:${{ vars.DEMO_MODE || 'on' }}
+            --var DEMO_MODE:${{ vars.DEMO_MODE || 'on' }} \
+            --var AI_CHAT_MODEL:${{ steps.ai.outputs.chat }} \
+            --var AI_LIGHT_MODEL:${{ steps.ai.outputs.light }}
 
       - name: Set secrets
         env:

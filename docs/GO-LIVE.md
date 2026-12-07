@@ -27,7 +27,7 @@ enter as an example family or as the admin. Chat gives sample replies until a Ge
    - Authorised JavaScript origin: your live link
    - Authorised redirect URI: `<live link>/api/auth/callback/google`
    Secrets: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and `BOOTSTRAP_ADMIN_EMAIL` (the Google email that becomes admin).
-3. **AI**: key from aistudio.google.com → secret `GEMINI_API_KEY`.
+3. **AI**: key from aistudio.google.com → secret `GEMINI_API_KEY`. The deploy tests which Gemini models the key can use and picks working ones (see the "Pick Gemini models" step). To force a model, set the GitHub variable `AI_CHAT_MODEL` or `AI_LIGHT_MODEL`. If Google later closes the chat model, the app falls back to the light model by itself.
 4. Run the deploy again. Log in with the admin email and open `/admin`.
 
 ## Photos without R2: Cloudinary (free, no card)
