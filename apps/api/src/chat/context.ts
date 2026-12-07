@@ -22,6 +22,7 @@ export async function buildContext(
   chat: ChatRow,
   service: { slug: string; name: string } | null,
   currentMsgId: string,
+  opts: { includeDemoVendors?: boolean } = {},
 ) {
   const serviceSlug = service?.slug ?? null;
   const [facts, statusRows, notes, vendorRows, recent, svcRows] = await Promise.all([
@@ -42,7 +43,7 @@ export async function buildContext(
       .select({ name: vendors.name, area: vendors.area, about: vendors.about, id: vendors.id, budgetRange: vendors.budgetRange, service: services.name })
       .from(vendors)
       .innerJoin(services, eq(services.id, vendors.serviceId))
-      .where(and(chat.serviceId ? eq(vendors.serviceId, chat.serviceId) : eq(services.active, true), eq(vendors.active, true)))
+      .where(and(chat.serviceId ? eq(vendors.serviceId, chat.serviceId) : eq(services.active, true), eq(vendors.active, true), opts.includeDemoVendors ? undefined : eq(vendors.isDemo, false)))
       .orderBy(services.sort, desc(vendors.ratingAvg), vendors.name)
       .limit(chat.serviceId ? 12 : 60),
     db

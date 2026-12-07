@@ -12,7 +12,7 @@ installFakeAi();
 beforeAll(async () => {
   await applyD1Migrations(env.DB, env.TEST_DEMO_SEED, "demo_seed_extras_test");
   // These tests use demo vendors as fixtures; the seed switches them off where real vendors exist.
-  await env.DB.prepare("UPDATE vendors SET active = 1 WHERE is_demo = 1").run();
+  await env.DB.prepare("UPDATE vendors SET active = 1, is_demo = 0 WHERE is_demo = 1").run();
 });
 const future = (days: number) => new Date(Date.now() + days * 86_400_000 + 5.5 * 3_600_000).toISOString().slice(0, 10);
 
@@ -112,9 +112,17 @@ describe("notifications", () => {
     expect((await api("/api/notifications", { cookie: u.cookie })).json.notifications[0]).toMatchObject({ title: "Hello", read: false });
     await api("/api/notifications/read", { cookie: u.cookie, method: "POST", body: {} });
     expect((await api("/api/notifications", { cookie: u.cookie })).json.notifications[0].read).toBe(true);
-    const sub = { endpoint: `https://push.example.com/${u.id}`, keys: { p256dh: "BKey", auth: "auth" } };
+    const sub = { endpoint: `https://fcm.googleapis.com/fcm/send/${u.id}`, keys: { p256dh: "BKey", auth: "auth" } };
     expect((await api("/api/notifications/push", { cookie: u.cookie, method: "POST", body: sub })).status).toBe(201);
     expect((await api("/api/notifications/push", { cookie: u.cookie, method: "POST", body: { ...sub, endpoint: "http://insecure" } })).status).toBe(400);
+    // Only real push services, never an arbitrary URL.
+    expect((await api("/api/notifications/push", { cookie: u.cookie, method: "POST", body: { ...sub, endpoint: "https://attacker.example.com/x" } })).status).toBe(400);
+    // At most 5 per person: the oldest makes room.
+    for (let i = 0; i < 6; i++) {
+      await api("/api/notifications/push", { cookie: u.cookie, method: "POST", body: { ...sub, endpoint: `https://fcm.googleapis.com/fcm/send/${u.id}-${i}` } });
+    }
+    const subs = await env.DB.prepare("SELECT count(*) AS n FROM push_subscriptions WHERE user_id = ?").bind(u.id).first<{ n: number }>();
+    expect(subs!.n).toBe(5);
   });
 });
 

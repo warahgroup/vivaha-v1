@@ -1,10 +1,11 @@
-import { and, desc, eq, gt, isNotNull, lt } from "drizzle-orm";
+import { and, desc, eq, gt, isNotNull, lt, sql } from "drizzle-orm";
 import { getDb, type Db } from "../db/client";
-import { adminAlerts, auditLog, jobRuns, users } from "../db/schema";
+import { adminAlerts, auditLog, jobRuns, users, weddings } from "../db/schema";
 import type { Env } from "../env";
 import { retryPendingExtractions } from "../memory/extract";
 import { summariseActiveChats } from "../memory/summary";
 import { sendPendingPushes } from "../notify/push";
+import { pruneRateCounters } from "../lib/ratelimit";
 import { DELETE_GRACE_DAYS } from "../routes/me";
 
 export const CRON = {
@@ -70,6 +71,7 @@ export async function handleCron(cron: string, env: Env) {
     await runJob(db, "summaries", () => summariseActiveChats(env, db));
     await runJob(db, "delete_requested", () => deleteRequestedAccounts(db));
     await runJob(db, "job_health", () => checkJobHealth(db));
+    await runJob(db, "rate_prune", () => pruneRateCounters(db));
   }
 }
 
@@ -81,7 +83,18 @@ export async function deleteRequestedAccounts(db: Db, now = Date.now()) {
     .where(and(isNotNull(users.deleteRequestedAt), lt(users.deleteRequestedAt, new Date(now - DELETE_GRACE_DAYS * 86_400_000))))
     .limit(50);
   for (const u of due) {
+    const w = await db.query.weddings.findFirst({ where: eq(weddings.ownerUserId, u.id), columns: { id: true } });
+    const wid = w?.id ?? "-";
     await db.batch([
+      // Delete-my-data covers the audit log too: keep who did what (ids), drop the personal text.
+      db.update(auditLog).set({ beforeJson: null, afterJson: null }).where(sql`
+        entity_id IN (${u.id}, ${wid})
+        OR entity_id LIKE ${`${wid}:%`}
+        OR entity_id IN (SELECT id FROM memory_facts WHERE wedding_id = ${wid})
+        OR entity_id IN (SELECT id FROM ai_notes WHERE wedding_id = ${wid})
+        OR entity_id IN (SELECT id FROM leads WHERE wedding_id = ${wid})
+        OR entity_id IN (SELECT id FROM meetings WHERE wedding_id = ${wid})
+        OR entity_id IN (SELECT q.id FROM quotes q JOIN leads l ON l.id = q.lead_id WHERE l.wedding_id = ${wid})`),
       db.delete(users).where(eq(users.id, u.id)),
       db.insert(auditLog).values({ actorId: "system", action: "user_delete", entity: "user", entityId: u.id }),
     ]);

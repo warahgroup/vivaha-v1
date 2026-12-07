@@ -11,9 +11,14 @@ import { loadVendorCards, messageVendorIds, takeVendorTags, type VendorCard } fr
 import type { Db } from "../db/client";
 import { adminAlerts, chats, messages, services } from "../db/schema";
 import { fail } from "../lib/errors";
+import { takeToken } from "../lib/ratelimit";
+import { demoOn } from "../demo/mode";
 import { scheduleExtraction } from "../memory/extract";
 import type { AppEnv } from "../types";
 import { getOwnWedding } from "./wedding";
+
+/** Longest a family waits for a reply, across every provider fallback. */
+export const AI_REPLY_BUDGET_MS = 25_000;
 
 type MessageRow = typeof messages.$inferSelect;
 type ChatRow = typeof chats.$inferSelect;
@@ -31,8 +36,8 @@ export function publicMessage(m: MessageRow, cards?: Map<string, VendorCard>) {
 }
 
 /** Load the vendor cards that a set of messages shows (one query for all). */
-async function cardsFor(db: Db, rows: MessageRow[]) {
-  return loadVendorCards(db, rows.flatMap((m) => messageVendorIds(m.vendorIdsJson)));
+async function cardsFor(db: Db, rows: MessageRow[], includeDemo = false) {
+  return loadVendorCards(db, rows.flatMap((m) => messageVendorIds(m.vendorIdsJson)), { includeDemo });
 }
 
 /** "assistant" or "service:<slug>" for an active service. */
@@ -114,7 +119,7 @@ export const chatRoutes = new Hono<AppEnv>()
       .orderBy(desc(messages.id))
       .limit(31);
     const page = rows.slice(0, 30).reverse();
-    const cards = await cardsFor(db, page);
+    const cards = await cardsFor(db, page, demoOn(c.env));
     return c.json({ messages: page.map((m) => publicMessage(m, cards)), hasMore: rows.length > 30 });
   })
 
@@ -135,6 +140,9 @@ export const chatRoutes = new Hono<AppEnv>()
     if (!user.consentAt) return fail(c, 403, "consent_required", "Please accept the privacy terms to start chatting.");
     const wedding = await getOwnWedding(db, user.id);
     if (!wedding) return fail(c, 409, "no_wedding", "Start planning first.");
+    if (wedding.archivedAt) {
+      return fail(c, 403, "archived", "This wedding plan is archived. Please use Contact Expert if you need help.");
+    }
 
     if (user.chatPausedUntil && user.chatPausedUntil.getTime() > Date.now()) {
       return c.json(
@@ -153,9 +161,21 @@ export const chatRoutes = new Hono<AppEnv>()
     });
     if (userMsg) {
       const reply = await db.query.messages.findFirst({ where: eq(messages.replyToId, userMsg.id) });
-      if (reply) return c.json({ message: publicMessage(userMsg), reply: publicMessage(reply, await cardsFor(db, [reply])) });
-      // No reply yet (AI was busy): fall through and try the AI again for the same message.
+      if (reply) return c.json({ message: publicMessage(userMsg), reply: publicMessage(reply, await cardsFor(db, [reply], demoOn(c.env))) });
+      if (userMsg.aiStatus === "refused") return fail(c, 409, "duplicate", "This message was already answered.");
+      // No reply yet (AI was busy): try the AI again for the same message, but a retry
+      // is an AI call too, so it counts against the per-minute limit and is capped per message.
+      if (!(await takeToken(db, `retry:${userMsg.id}`, 3_600_000, LIMITS.maxRetries))) {
+        return fail(c, 429, "too_many_retries", "Vivaha is still busy. Please wait a few minutes and send it again.");
+      }
+      if (!(await takeToken(db, `chat:${wedding.id}`, 60_000, LIMITS.perMinute))) {
+        return fail(c, 429, "slow_down", "You are sending messages very fast. Please wait a moment.");
+      }
     } else {
+      // Atomic per-family counter: parallel sends cannot all pass a read-then-insert check.
+      if (!(await takeToken(db, `chat:${wedding.id}`, 60_000, LIMITS.perMinute))) {
+        return fail(c, 429, "slow_down", "You are sending messages very fast. Please wait a moment.");
+      }
       const verdict = await checkBeforeSave(db, wedding.id, text);
       if (!verdict.ok && verdict.kind === "slow_down") {
         return fail(c, 429, "slow_down", "You are sending messages very fast. Please wait a moment.");
@@ -194,14 +214,23 @@ export const chatRoutes = new Hono<AppEnv>()
     }
 
     // ---- AI reply ----
-    const ctx = await buildContext(db, chat, key.service ? { slug: key.service.slug, name: key.service.name } : null, userMsg.id);
+    const ctx = await buildContext(db, chat, key.service ? { slug: key.service.slug, name: key.service.name } : null, userMsg.id, {
+      includeDemoVendors: demoOn(c.env),
+    });
     let replyText: string;
     let status: "ok" | "refused" = "ok";
     let tokensIn = 0;
     let tokensOut = 0;
     let vendorIds: string[] = [];
     try {
-      const out = await getAi(c.env).generate({ system: ctx.system, messages: ctx.history, maxOutputTokens: 600, tier: "chat" });
+      const out = await getAi(c.env).generate({
+        system: ctx.system,
+        messages: ctx.history,
+        maxOutputTokens: 600,
+        tier: "chat",
+        // Fallbacks share one budget, so a family never waits close to a minute for "busy".
+        deadline: Date.now() + AI_REPLY_BUDGET_MS,
+      });
       tokensIn = out.tokensIn;
       tokensOut = out.tokensOut;
       if (out.blocked) {
@@ -255,5 +284,5 @@ export const chatRoutes = new Hono<AppEnv>()
     // stays "pending" and the cron job retries it.
     if (status === "ok") c.executionCtx.waitUntil(scheduleExtraction(c.env, userMsg.id));
 
-    return c.json({ message: publicMessage({ ...userMsg, aiStatus: status }), reply: publicMessage(reply, await cardsFor(db, [reply])) });
+    return c.json({ message: publicMessage({ ...userMsg, aiStatus: status }), reply: publicMessage(reply, await cardsFor(db, [reply], demoOn(c.env))) });
   });

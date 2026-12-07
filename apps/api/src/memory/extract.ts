@@ -2,6 +2,7 @@ import { and, asc, desc, eq, lt, lte, sql } from "drizzle-orm";
 import {
   checkFact,
   FACT_DEFINITIONS,
+  LIST_MAX_ITEMS,
   MAX_EXTRACT_ATTEMPTS,
   WEDDING_SCOPE,
   type FactKey,
@@ -142,7 +143,14 @@ export async function extractMessage(env: Env, db: Db, messageId: string): Promi
   if (dropped) console.warn(JSON.stringify({ at: "memory.extract", dropped, messageId }));
 
   for (let attempt = 0; attempt < 3; attempt++) {
-    const outcome = await applyFacts(db, msg.weddingId, msg.id, valid);
+    let outcome: "ok" | "conflict";
+    try {
+      outcome = await applyFacts(db, msg.weddingId, msg.id, valid);
+    } catch (e) {
+      // A write that can never succeed must not leave the message pending forever:
+      // count it, give up after 3 tries and tell staff.
+      return recordFailure(db, msg, `write: ${(e as Error).message}`);
+    }
     if (outcome === "ok") return "done";
   }
   // Lost the race three times in a row: leave it pending for the retry job.
@@ -180,7 +188,12 @@ async function applyFacts(
       const list = Array.isArray(base) ? [...(base as string[])] : [];
       const item = String(f.value);
       const has = list.some((x) => x.toLowerCase() === item.toLowerCase());
-      if (f.op === "add" && !has) list.push(item);
+      if (f.op === "add" && !has) {
+        list.push(item);
+        // A full list keeps the newest items: drop the oldest instead of failing the write.
+        const max = LIST_MAX_ITEMS[f.key] ?? 20;
+        if (list.length > max) list.splice(0, list.length - max);
+      }
       if (f.op === "remove") list.splice(0, list.length, ...list.filter((x) => x.toLowerCase() !== item.toLowerCase()));
       value = list;
     }

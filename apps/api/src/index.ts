@@ -6,6 +6,7 @@ import { loadUser } from "./auth/middleware";
 import { ConfigError } from "./env";
 import { handleCron } from "./jobs/cron";
 import { fail } from "./lib/errors";
+import { takeToken, WRITE_LIMIT_ADMIN, WRITE_LIMIT_USER } from "./lib/ratelimit";
 import { adminRoutes } from "./routes/admin/index";
 import { chatRoutes } from "./routes/chats";
 import { dashboardRoutes } from "./routes/dashboard";
@@ -44,6 +45,22 @@ app.use("/api/*", async (c, next) => {
 });
 
 app.use("/api/*", loadUser);
+
+/**
+ * Per-person write limit on every API write (not login, not internal hooks), so one
+ * script cannot use up D1's free daily writes for everyone. Staff get more room.
+ */
+app.use("/api/*", async (c, next) => {
+  const user = c.get("user");
+  const m = c.req.method;
+  if (user && m !== "GET" && m !== "HEAD" && m !== "OPTIONS" && !c.req.path.startsWith("/api/auth/") && !c.req.path.startsWith("/api/internal/")) {
+    const limit = user.role === "admin" ? WRITE_LIMIT_ADMIN : WRITE_LIMIT_USER;
+    if (!(await takeToken(c.get("db"), `w:${user.id}`, 60_000, limit))) {
+      return fail(c, 429, "slow_down", "You are doing that very fast. Please wait a minute and try again.");
+    }
+  }
+  await next();
+});
 
 /** Google login, logout and session endpoints. */
 app.on(["GET", "POST"], "/api/auth/*", (c) => createAuth(c.env, c.get("db")).handler(c.req.raw));

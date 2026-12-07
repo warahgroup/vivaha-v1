@@ -1,4 +1,4 @@
-import { and, desc, eq, isNotNull } from "drizzle-orm";
+import { and, desc, eq, isNotNull, like } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
 import {
@@ -9,6 +9,7 @@ import {
   SERVICE_STATUS_LABELS,
 } from "@vivaha/shared";
 import { requireUser } from "../auth/middleware";
+import { demoOn } from "../demo/mode";
 import type { Db } from "../db/client";
 import { adminAlerts, chats, leads, learnArticles, meetings, messages, quotes, services, vendors, weddingServices } from "../db/schema";
 import { readBody } from "../lib/body";
@@ -98,11 +99,19 @@ export const serviceRoutes = new Hono<AppEnv>()
     const user = c.get("user")!;
     const wedding = await getOwnWedding(db, user.id);
     if (!wedding) return fail(c, 409, "no_wedding", "Start planning first.");
+    if (wedding.archivedAt) return fail(c, 403, "archived", "This wedding plan is archived. Please use Contact Expert if you need help.");
     if (!user.phone) {
       return fail(c, 409, "phone_needed", "Please add your phone number so Vivaha staff can call you about this vendor.");
     }
     const vendor = await db.query.vendors.findFirst({ where: and(eq(vendors.id, body.vendorId), eq(vendors.active, true)) });
-    if (!vendor) return fail(c, 404, "not_found", "This vendor is not available.");
+    // Sample (demo) vendors are not real businesses: never take a real request for one.
+    if (!vendor || (vendor.isDemo && !demoOn(c.env))) return fail(c, 404, "not_found", "This vendor is not available.");
+    // Only a vendor Vivaha actually showed this family in chat (ids are guessable).
+    const shown = await db.query.messages.findFirst({
+      where: and(eq(messages.weddingId, wedding.id), eq(messages.role, "assistant"), like(messages.vendorIdsJson, `%"${vendor.id}"%`)),
+      columns: { id: true },
+    });
+    if (!shown) return fail(c, 404, "not_found", "Please ask Vivaha about this vendor in chat first.");
     const svc = (await db.query.services.findFirst({ where: eq(services.id, vendor.serviceId) }))!;
 
     const existing = await db.query.leads.findFirst({ where: and(eq(leads.weddingId, wedding.id), eq(leads.vendorId, vendor.id)) });
@@ -150,6 +159,7 @@ export const serviceRoutes = new Hono<AppEnv>()
     const user = c.get("user")!;
     const wedding = await getOwnWedding(db, user.id);
     if (!wedding) return fail(c, 409, "no_wedding", "Start planning first.");
+    if (wedding.archivedAt) return fail(c, 403, "archived", "This wedding plan is archived. Please use Contact Expert if you need help.");
     if (!user.phone) return fail(c, 409, "phone_needed", "Please add your phone number so Vivaha staff can call you to confirm.");
     if (!isRealDate(body.preferredDate) || body.preferredDate <= todayIST()) {
       return fail(c, 400, "bad_date", "Please pick a date from tomorrow onwards.");

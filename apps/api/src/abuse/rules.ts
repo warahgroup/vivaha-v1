@@ -9,6 +9,8 @@ import { abuseEvents, adminAlerts, messages, users } from "../db/schema";
 export const LIMITS = {
   maxChars: 2000,
   perMinute: 8,
+  /** AI tries for one saved message after "busy", per hour. */
+  maxRetries: 3,
   perHour: 60,
   repeatWindowMs: 10 * 60_000,
   /** The same text this many times in the window pauses the chat. */

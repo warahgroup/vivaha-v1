@@ -1,3 +1,4 @@
+import { auditQuery } from "../../lib/audit";
 import { and, desc, eq, like, lt, or, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { PROGRESS_STATUSES, SERVICE_STATUS_LABELS } from "@vivaha/shared";
@@ -103,6 +104,10 @@ export const adminCustomerRoutes = new Hono<AppEnv>()
   .get("/chats/:chatId/messages", async (c) => {
     const db = c.get("db");
     const after = c.req.query("after");
+    // Reading a family's private chat is logged (first page only, so paging does not flood the log).
+    if (!after) {
+      await auditQuery(db, { actorId: c.get("user")!.id, action: "chat_read", entity: "chat", entityId: c.req.param("chatId") });
+    }
     const rows = await db
       .select()
       .from(messages)

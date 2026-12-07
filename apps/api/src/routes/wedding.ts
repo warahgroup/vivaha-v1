@@ -4,7 +4,7 @@ import { z } from "zod";
 import { BUDGET_BANDS, SERVICE_STATUS_LABELS, type FactKey } from "@vivaha/shared";
 import { requireUser } from "../auth/middleware";
 import type { Db } from "../db/client";
-import { chats, muhurthamDays, services, weddingServices, weddings } from "../db/schema";
+import { chats, memoryFacts, muhurthamDays, services, weddingServices, weddings } from "../db/schema";
 import { isPastWeddingDate, isWeddingDate } from "../lib/dates";
 import { fail } from "../lib/errors";
 import { factWriteQueries, type FactWrite } from "../memory/store";
@@ -141,7 +141,19 @@ export const weddingRoutes = new Hono<AppEnv>()
       const v = fields[field];
       if (v !== undefined && v !== null) facts.push({ scope: "wedding", key, value: v });
     }
-    if (fields.budgetBand) facts.push({ scope: "wedding", key: "budget", value: { band: fields.budgetBand } });
+    if (fields.budgetBand) {
+      // Merge the band into what chat already knows (amount, note) instead of replacing it.
+      const cur = await db.query.memoryFacts.findFirst({
+        where: and(eq(memoryFacts.weddingId, wedding.id), eq(memoryFacts.scope, "wedding"), eq(memoryFacts.key, "budget")),
+      });
+      const old = cur ? (JSON.parse(cur.valueJson) as Record<string, unknown>) : {};
+      facts.push({ scope: "wedding", key: "budget", value: { ...old, band: fields.budgetBand } });
+    }
+    // A field cleared on the profile is forgotten by the AI too (unless staff set it).
+    const cleared: FactKey[] = [];
+    for (const [field, key] of Object.entries(FIELD_TO_FACT) as [keyof typeof fields, FactKey][]) {
+      if (fields[field] === null) cleared.push(key);
+    }
 
     // Optimistic lock: only succeeds if nobody changed the wedding since the app read it.
     const [updated] = await db
@@ -159,7 +171,21 @@ export const weddingRoutes = new Hono<AppEnv>()
         409,
       );
     }
-    const factQueries = factWriteQueries(db, wedding.id, facts, { type: "user", id: user.id });
+    const factQueries = [
+      ...factWriteQueries(db, wedding.id, facts, { type: "user", id: user.id }),
+      ...cleared.map((key) =>
+        db
+          .delete(memoryFacts)
+          .where(
+            and(
+              eq(memoryFacts.weddingId, wedding.id),
+              eq(memoryFacts.scope, "wedding"),
+              eq(memoryFacts.key, key),
+              sql`${memoryFacts.setBy} <> 'admin'`,
+            ),
+          ),
+      ),
+    ];
     if (factQueries.length > 0) await db.batch(factQueries as [(typeof factQueries)[number], ...typeof factQueries]);
 
     return c.json({ wedding: publicWedding(updated), dateWarning });

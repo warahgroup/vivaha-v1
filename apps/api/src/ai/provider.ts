@@ -15,6 +15,16 @@ export interface AiRequest {
   json?: boolean;
   /** Which model tier: "chat" for replies, "light" for background jobs. */
   tier: "chat" | "light";
+  /** Epoch ms after which no further provider call is started (caps fallback chains). */
+  deadline?: number;
+}
+
+/** Time left before the request's deadline, capped at `max`. Throws "busy" when (almost) none is left. */
+export function timeLeft(req: { deadline?: number }, max: number): number {
+  if (req.deadline === undefined) return max;
+  const left = req.deadline - Date.now();
+  if (left < 1_500) throw new AiBusyError("deadline reached");
+  return Math.min(max, left);
 }
 
 export interface AiResponse {

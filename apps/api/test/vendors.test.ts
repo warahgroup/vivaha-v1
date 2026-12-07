@@ -9,7 +9,8 @@ beforeEach(() => ai.reset());
 beforeAll(async () => {
   await applyD1Migrations(env.DB, env.TEST_DEMO_SEED, "demo_seed_vendors_test");
   // These tests use demo vendors as fixtures; the seed switches them off where real vendors exist.
-  await env.DB.prepare("UPDATE vendors SET active = 1 WHERE is_demo = 1").run();
+  // Treat them as real here; tests that need a sample vendor flip one back.
+  await env.DB.prepare("UPDATE vendors SET active = 1, is_demo = 0 WHERE is_demo = 1").run();
 });
 
 let k = 0;
@@ -20,7 +21,19 @@ async function planner(withPhone = true) {
   const u = await loginAs();
   const w = await api("/api/wedding", { cookie: u.cookie, method: "POST" });
   if (withPhone) await api("/api/me", { cookie: u.cookie, method: "PATCH", body: { phone: "9840012345" } });
-  return { ...u, weddingId: w.json.wedding.id as string };
+  const weddingId = w.json.wedding.id as string;
+  await showAllVendors(weddingId);
+  return { ...u, weddingId };
+}
+/** A quote can only be asked for a vendor Vivaha showed in chat: record a reply that showed every vendor. */
+async function showAllVendors(weddingId: string) {
+  const ids = (await env.DB.prepare("SELECT id FROM vendors").all<{ id: string }>()).results.map((r) => r.id);
+  const chat = await env.DB.prepare("SELECT id FROM chats WHERE wedding_id = ? AND chat_key = 'assistant'").bind(weddingId).first<{ id: string }>();
+  await env.DB.prepare(
+    "INSERT INTO messages (id, chat_id, wedding_id, role, text, vendor_ids_json, ai_status, extract_status, created_at) VALUES (?, ?, ?, 'assistant', 'Options', ?, 'ok', 'skipped', ?)",
+  )
+    .bind(`00SHOWN${Math.random().toString(36).slice(2, 12).toUpperCase()}`, chat!.id, weddingId, JSON.stringify(ids), Date.now() - 120_000)
+    .run();
 }
 const askQuote = (cookie: string, vendorId: string, consent: unknown = true) =>
   api("/api/leads", { cookie, method: "POST", body: { vendorId, consent, clientMsgId: cid() } });

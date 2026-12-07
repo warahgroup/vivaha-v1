@@ -254,6 +254,8 @@ export const adminVendorRoutes = new Hono<AppEnv>()
     const admin = c.get("user")!;
     const q = await db.query.quotes.findFirst({ where: eq(quotes.id, c.req.param("id")) });
     if (!q) return fail(c, 404, "not_found", "No such quote.");
+    // Already marked: do not notify the family a second time.
+    if (q.sharedOnWhatsappAt) return c.json({ ok: true, alreadyShared: true });
     const lead = (await db.query.leads.findFirst({ where: eq(leads.id, q.leadId) }))!;
     const wedding = (await db.query.weddings.findFirst({ where: eq(weddings.id, lead.weddingId) }))!;
     const vendor = (await db.query.vendors.findFirst({ where: eq(vendors.id, lead.vendorId) }))!;

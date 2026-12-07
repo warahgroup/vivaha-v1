@@ -39,8 +39,8 @@ export type VendorCard = {
   images: { id: string; url: string; caption: string | null }[];
 };
 
-/** What a family may see about a vendor: never phone, price notes or admin notes. Only active vendors. */
-export async function loadVendorCards(db: Db, ids: string[]): Promise<Map<string, VendorCard>> {
+/** What a family may see about a vendor: never phone, price notes or admin notes. Only active vendors, and sample (demo) vendors only in preview mode. */
+export async function loadVendorCards(db: Db, ids: string[], opts: { includeDemo?: boolean } = {}): Promise<Map<string, VendorCard>> {
   const unique = [...new Set(ids)].slice(0, 100);
   const out = new Map<string, VendorCard>();
   if (!unique.length) return out;
@@ -57,7 +57,7 @@ export async function loadVendorCards(db: Db, ids: string[]): Promise<Map<string
     })
     .from(vendors)
     .innerJoin(services, eq(services.id, vendors.serviceId))
-    .where(and(inArray(vendors.id, unique), eq(vendors.active, true)));
+    .where(and(inArray(vendors.id, unique), eq(vendors.active, true), opts.includeDemo ? undefined : eq(vendors.isDemo, false)));
   const imgs = rows.length
     ? await db
         .select({ id: images.id, vendorId: images.vendorId, caption: images.caption })

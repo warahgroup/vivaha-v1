@@ -4,6 +4,7 @@ import {
   type AiProvider,
   type AiRequest,
   type AiResponse,
+  timeLeft,
 } from "./provider";
 
 export interface GeminiConfig {
@@ -94,6 +95,7 @@ async function callModel(
     },
   };
 
+  const timeout = timeLeft(req, timeoutMs ?? cfg.timeoutMs ?? 20_000);
   let res: Response;
   try {
     res = await fetch(url, {
@@ -103,7 +105,7 @@ async function callModel(
         "x-goog-api-key": cfg.apiKey,
       },
       body: JSON.stringify(body),
-      signal: AbortSignal.timeout(timeoutMs ?? cfg.timeoutMs ?? 20_000),
+      signal: AbortSignal.timeout(timeout),
     });
   } catch (e) {
     // Timeout or network trouble: treat as busy, the user can retry.

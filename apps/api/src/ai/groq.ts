@@ -4,6 +4,7 @@ import {
   type AiProvider,
   type AiRequest,
   type AiResponse,
+  timeLeft,
 } from "./provider";
 
 /** Groq: OpenAI-style chat API with a free plan. Used for chat replies when GROQ_API_KEY is set. */
@@ -34,13 +35,14 @@ export function groqProvider(cfg: GroqConfig): AiProvider {
         // gpt-oss models think before answering; "low" keeps replies fast and leaves tokens for the answer.
         ...(cfg.model.startsWith("openai/gpt-oss") ? { reasoning_effort: "low" } : {}),
       };
+      const timeout = timeLeft(req, cfg.timeoutMs ?? 15_000);
       let res: Response;
       try {
         res = await fetch(URL, {
           method: "POST",
           headers: { "content-type": "application/json", authorization: `Bearer ${cfg.apiKey}` },
           body: JSON.stringify(body),
-          signal: AbortSignal.timeout(cfg.timeoutMs ?? 15_000),
+          signal: AbortSignal.timeout(timeout),
         });
       } catch (e) {
         throw new AiBusyError(`groq fetch: ${(e as Error).name}`);

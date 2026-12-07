@@ -92,6 +92,19 @@ export const FACT_DEFINITIONS = {
 } as const satisfies Record<string, FactDef>;
 
 export type FactKey = keyof typeof FACT_DEFINITIONS;
+
+/** Most items a list fact may hold. The extractor drops the oldest item to make room. */
+export const LIST_MAX_ITEMS: Partial<Record<FactKey, number>> = {
+  wedding_decisions: 20,
+  wedding_open_questions: 20,
+  style_preferences: 20,
+  liked_samples: 20,
+  disliked_samples: 20,
+  preferred_vendors: 10,
+  rejected_vendors: 10,
+  decisions: 20,
+  open_questions: 20,
+};
 export const FACT_KEYS = Object.keys(FACT_DEFINITIONS) as FactKey[];
 
 export const WEDDING_SCOPE = "wedding" as const;
