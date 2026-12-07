@@ -111,3 +111,9 @@ jobs:
           echo
           curl -fsS "${{ steps.url.outputs.url }}/api/config" | jq '{photosEnabled, demoMode}'
           echo "Live at ${{ steps.url.outputs.url }}" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Check AI chat (preview mode only)
+        if: ${{ vars.DEMO_MODE != 'off' }}
+        env:
+          DEMO_PASSCODE: ${{ secrets.DEMO_PASSCODE }}
+        run: node scripts/check-ai-chat.mjs "${{ steps.url.outputs.url }}"
