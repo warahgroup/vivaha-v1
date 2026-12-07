@@ -132,3 +132,7 @@ th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--line); v
 th { background: var(--beige); font-weight: 600; }
 .tablewrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; }
 pre.json { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 8px; overflow-x: auto; font-size: 0.85rem; margin: 0; white-space: pre-wrap; }
+
+/* Turnstile safety check in the login sheet */
+.turnstile { min-height: 65px; margin: 12px 0; }
+.error-text { color: #9b1c1c; }

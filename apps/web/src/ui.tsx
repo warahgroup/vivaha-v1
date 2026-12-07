@@ -63,25 +63,101 @@ export function Sheet({ children, onClose, title }: { children: ReactNode; onClo
   );
 }
 
+type TurnstileOpts = {
+  sitekey: string;
+  callback: (t: string) => void;
+  "error-callback"?: (code: string) => boolean | void;
+  "expired-callback"?: () => void;
+  "timeout-callback"?: () => void;
+  "refresh-expired"?: "auto" | "manual" | "never";
+  retry?: "auto" | "never";
+};
 declare global {
   interface Window {
-    turnstile?: { render: (el: HTMLElement, opts: { sitekey: string; callback: (t: string) => void }) => string };
+    turnstile?: {
+      render: (el: HTMLElement, opts: TurnstileOpts) => string;
+      reset: (id: string) => void;
+      remove: (id: string) => void;
+    };
   }
 }
 
-/** Turnstile bot check, shown only when the server has a site key. */
-function Turnstile({ siteKey, onToken }: { siteKey: string; onToken: (t: string) => void }) {
+let turnstileScript: Promise<void> | null = null;
+/** Load Cloudflare's script once, however many times the sheet opens. */
+function loadTurnstile(): Promise<void> {
+  if (window.turnstile) return Promise.resolve();
+  if (!turnstileScript) {
+    turnstileScript = new Promise((resolve, reject) => {
+      const s = document.createElement("script");
+      s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+      s.async = true;
+      s.onload = () => resolve();
+      s.onerror = () => {
+        turnstileScript = null;
+        reject(new Error("load"));
+      };
+      document.head.appendChild(s);
+    });
+  }
+  return turnstileScript;
+}
+
+/**
+ * Turnstile bot check, shown only when the server has a site key.
+ * Tokens are single use and expire, so the parent gets null whenever the token stops being valid,
+ * and bumping `resetKey` asks for a fresh check (after a failed login attempt).
+ */
+function Turnstile({ siteKey, onToken, resetKey }: { siteKey: string; onToken: (t: string | null) => void; resetKey: number }) {
   const ref = useRef<HTMLDivElement>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
-    const render = () => ref.current && window.turnstile?.render(ref.current, { sitekey: siteKey, callback: onToken });
-    if (window.turnstile) return void render();
-    const s = document.createElement("script");
-    s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js";
-    s.async = true;
-    s.onload = render;
-    document.head.appendChild(s);
-  }, [siteKey, onToken]);
-  return <div ref={ref} />;
+    let id: string | null = null;
+    let gone = false;
+    setProblem(null);
+    onToken(null);
+    loadTurnstile()
+      .then(() => {
+        if (gone || !ref.current || !window.turnstile) return;
+        id = window.turnstile.render(ref.current, {
+          sitekey: siteKey,
+          retry: "auto",
+          "refresh-expired": "auto",
+          callback: (t) => {
+            setProblem(null);
+            onToken(t);
+          },
+          "expired-callback": () => onToken(null),
+          "timeout-callback": () => {
+            onToken(null);
+            setProblem("The check timed out.");
+          },
+          "error-callback": () => {
+            onToken(null);
+            setProblem("The safety check could not finish on this browser.");
+            return true;
+          },
+        });
+      })
+      .catch(() => !gone && setProblem("The safety check could not load. Check your internet connection."));
+    return () => {
+      gone = true;
+      if (id && window.turnstile) window.turnstile.remove(id);
+    };
+  }, [siteKey, onToken, resetKey, attempt]);
+  return (
+    <div className="turnstile">
+      <div ref={ref} />
+      {problem && (
+        <p className="small error-text">
+          {problem}{" "}
+          <button type="button" className="linklike" onClick={() => setAttempt((n) => n + 1)}>
+            Try again
+          </button>
+        </p>
+      )}
+    </div>
+  );
 }
 
 /** The one login screen: what happens, what we keep, one Google button. */
@@ -92,6 +168,7 @@ export function LoginSheet({ onClose, reason, returnTo }: { onClose: () => void;
   const [err, setErr] = useState<string | null>(null);
   const needCaptcha = Boolean(config.turnstileSiteKey);
   const [realLogin, setRealLogin] = useState(false);
+  const [checkRound, setCheckRound] = useState(0);
 
   async function go() {
     setBusy(true);
@@ -101,6 +178,8 @@ export function LoginSheet({ onClose, reason, returnTo }: { onClose: () => void;
     } catch (e) {
       setErr((e as Error).message);
       setBusy(false);
+      // The token was used up by the failed attempt: get a fresh one.
+      if (needCaptcha) setCheckRound((n) => n + 1);
     }
   }
 
@@ -113,10 +192,10 @@ export function LoginSheet({ onClose, reason, returnTo }: { onClose: () => void;
       <p className="muted">
         We use Google only to know it is you. Your plan and chats stay the same on every phone or computer you use. No password, no OTP.
       </p>
-      {needCaptcha && <Turnstile siteKey={config.turnstileSiteKey!} onToken={setToken} />}
+      {needCaptcha && <Turnstile siteKey={config.turnstileSiteKey!} onToken={setToken} resetKey={checkRound} />}
       <ErrorBox error={err} />
       <button className="btn big" disabled={busy || (needCaptcha && !token)} onClick={go}>
-        {busy ? "Opening Google…" : "Continue with Google"}
+        {busy ? "Opening Google…" : needCaptcha && !token ? "Waiting for the safety check…" : "Continue with Google"}
       </button>
       <p className="small muted">
         By continuing you agree to our <Link to="/privacy">privacy policy</Link>.

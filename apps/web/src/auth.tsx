@@ -50,6 +50,12 @@ export function useAuth() {
 }
 
 /** Start Google login. `returnTo` is where the user lands afterwards. */
+const LOGIN_ERRORS: Record<string, string> = {
+  MISSING_RESPONSE: "Please finish the safety check above first.",
+  VERIFICATION_FAILED: "The safety check did not pass. It has been reset: please tick it again.",
+  TOO_MANY_REQUESTS: "Too many tries. Please wait a minute and try again.",
+};
+
 export async function startGoogleLogin(returnTo: string, captchaToken?: string) {
   const r = await fetch("/api/auth/sign-in/social", {
     method: "POST",
@@ -57,8 +63,8 @@ export async function startGoogleLogin(returnTo: string, captchaToken?: string) 
     headers: { "Content-Type": "application/json", ...(captchaToken ? { "x-captcha-response": captchaToken } : {}) },
     body: JSON.stringify({ provider: "google", callbackURL: returnTo, errorCallbackURL: "/?login=failed" }),
   });
-  const data = (await r.json().catch(() => ({}))) as { url?: string; message?: string };
-  if (!r.ok || !data.url) throw new Error(data.message ?? "Google login did not start. Please try again.");
+  const data = (await r.json().catch(() => ({}))) as { url?: string; message?: string; code?: string };
+  if (!r.ok || !data.url) throw new Error(LOGIN_ERRORS[data.code ?? ""] ?? "Google login did not start. Please try again.");
   window.location.href = data.url;
 }
 
