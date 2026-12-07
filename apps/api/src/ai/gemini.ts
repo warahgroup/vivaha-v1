@@ -19,6 +19,8 @@ export interface GeminiConfig {
   timeoutMs?: number;
 }
 
+const LIGHT_RETRY_TIMEOUT_MS = 12_000;
+
 const GOOGLE_BASE = "https://generativelanguage.googleapis.com";
 
 interface GeminiResult {
@@ -40,6 +42,18 @@ export function geminiProvider(cfg: GeminiConfig): AiProvider {
       try {
         return await callModel(cfg, first, req);
       } catch (e) {
+        // Chat model slow or rate-limited (free tier): the light model answers instead of "busy".
+        if (e instanceof AiBusyError && first !== cfg.lightModel) {
+          console.error(
+            JSON.stringify({
+              at: "ai.gemini",
+              msg: "chat model busy, using light model",
+              model: first,
+              reason: e.message,
+            }),
+          );
+          return await callModel(cfg, cfg.lightModel, req, LIGHT_RETRY_TIMEOUT_MS);
+        }
         // Google retires models for new keys. If the chat model is gone, the light model still answers.
         if (e instanceof ModelGoneError && first !== cfg.lightModel) {
           console.error(
@@ -61,6 +75,7 @@ async function callModel(
   cfg: GeminiConfig,
   model: string,
   req: AiRequest,
+  timeoutMs?: number,
 ): Promise<AiResponse> {
   const base = cfg.gatewayBase ?? GOOGLE_BASE;
   const url = `${base}/v1beta/models/${encodeURIComponent(model)}:generateContent`;
@@ -73,6 +88,9 @@ async function callModel(
     generationConfig: {
       maxOutputTokens: req.maxOutputTokens,
       ...(req.json ? { responseMimeType: "application/json" } : {}),
+      // Gemini 3 thinks at "medium" by default, which made chat replies slow enough to time out.
+      // "low" is accepted by every Gemini 3.x Flash and Flash-Lite model. Older models don't know it.
+      ...(/^gemini-3/.test(model) ? { thinkingConfig: { thinkingLevel: "low" } } : {}),
     },
   };
 
@@ -85,7 +103,7 @@ async function callModel(
         "x-goog-api-key": cfg.apiKey,
       },
       body: JSON.stringify(body),
-      signal: AbortSignal.timeout(cfg.timeoutMs ?? 25_000),
+      signal: AbortSignal.timeout(timeoutMs ?? cfg.timeoutMs ?? 20_000),
     });
   } catch (e) {
     // Timeout or network trouble: treat as busy, the user can retry.
