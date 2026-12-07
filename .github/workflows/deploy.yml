@@ -89,8 +89,15 @@ jobs:
           if [ "$(cat /tmp/secrets.json)" != "{}" ]; then pnpm exec wrangler secret bulk /tmp/secrets.json; fi
           rm -f /tmp/secrets.json
 
+      - name: Check photo storage
+        env:
+          CLOUDINARY_URL: ${{ secrets.CLOUDINARY_URL }}
+        run: node scripts/check-cloudinary.mjs
+
       - name: Check it is live
         run: |
           sleep 5
           curl -fsS "${{ steps.url.outputs.url }}/api/health"
+          echo
+          curl -fsS "${{ steps.url.outputs.url }}/api/config" | jq '{photosEnabled, demoMode}'
           echo "Live at ${{ steps.url.outputs.url }}" >> "$GITHUB_STEP_SUMMARY"
