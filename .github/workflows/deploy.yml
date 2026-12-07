@@ -5,8 +5,8 @@ name: Deploy to Cloudflare
 #   BOOTSTRAP_ADMIN_EMAIL, TURNSTILE_SECRET, GEMINI_API_KEY, BACKUP_WEBHOOK_SECRET,
 #   CLOUDINARY_URL (photo storage while R2 is off).
 # Optional GitHub variable: TURNSTILE_SITE_KEY (public).
-# Preview mode: secret DEMO_PASSCODE turns on dummy login with example data. Before launch set the
-#   GitHub variable DEMO_MODE to off and run again.
+# Preview mode is OFF (real Google login only). To turn it back on: GitHub variable DEMO_MODE = on
+#   (plus the DEMO_PASSCODE secret), then run this again.
 on:
   workflow_dispatch:
 concurrency: deploy
@@ -84,7 +84,7 @@ jobs:
             --var BETTER_AUTH_URL:${{ steps.url.outputs.url }} \
             --var WEB_ORIGIN:${{ steps.url.outputs.url }} \
             --var TURNSTILE_SITE_KEY:${{ vars.TURNSTILE_SITE_KEY }} \
-            --var DEMO_MODE:${{ vars.DEMO_MODE || 'on' }} \
+            --var DEMO_MODE:${{ vars.DEMO_MODE || 'off' }} \
             --var AI_CHAT_MODEL:${{ steps.ai.outputs.chat }} \
             --var AI_LIGHT_MODEL:${{ steps.ai.outputs.light }}
 
@@ -118,7 +118,7 @@ jobs:
           echo "Live at ${{ steps.url.outputs.url }}" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Check AI chat (preview mode only)
-        if: ${{ vars.DEMO_MODE != 'off' }}
+        if: ${{ vars.DEMO_MODE == 'on' }}
         env:
           DEMO_PASSCODE: ${{ secrets.DEMO_PASSCODE }}
         run: node scripts/check-ai-chat.mjs "${{ steps.url.outputs.url }}"
