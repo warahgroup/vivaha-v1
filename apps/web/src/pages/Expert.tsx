@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import { NeedsLogin } from "../layout";
 import { PageHead } from "../ui";
 import { MeetingSheet } from "./Services";
+import { IconPhone } from "../icons";
 
 /** Talk to a person. No phone number is shown: staff calls the family back. */
 export function Expert() {
@@ -23,7 +24,7 @@ function Inner() {
         <div className="ok">{done}</div>
       ) : (
         <button className="btn big" onClick={() => setOpen(true)}>
-          📞 Ask an expert to call me
+          <IconPhone size={18} /> Ask an expert to call me
         </button>
       )}
       <div className="card">

@@ -2,6 +2,7 @@ import { Link, useParams } from "react-router";
 import { useAuth } from "../auth";
 import { useLoad } from "../hooks";
 import { ErrorBox, Loading, PageHead } from "../ui";
+import { IconChat } from "../icons";
 
 export function LearnList() {
   const { data, error, reload } = useLoad<{ articles: { serviceSlug: string; serviceName: string; title: string; intro: string }[] }>("/api/learn");
@@ -94,7 +95,7 @@ export function LearnArticle() {
         </div>
       )}
       <Link className="btn big" to={user ? `/chats/${a.chatKey}` : "/start"}>
-        💬 Ask Vivaha about {a.serviceName.toLowerCase()}
+        <IconChat size={18} /> Ask Vivaha about {a.serviceName.toLowerCase()}
       </Link>
     </div>
   );

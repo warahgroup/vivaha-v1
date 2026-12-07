@@ -8,3 +8,5 @@ dist/
 *.log
 coverage/
 !.dev.vars.example
+test-results/
+playwright-report/

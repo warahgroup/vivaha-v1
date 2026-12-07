@@ -33,7 +33,26 @@ export const learnRoutes = new Hono<AppEnv>()
       .innerJoin(services, eq(services.id, learnArticles.serviceId))
       .where(and(eq(learnArticles.published, true), eq(services.active, true)))
       .orderBy(services.sort);
-    return c.json({ articles: rows.map((r) => ({ serviceSlug: r.slug, serviceName: r.name, title: r.a.title, intro: r.a.intro })) });
+    // One cover photo per guide (the first one), with its credit: free licences need it shown.
+    const firstIds = rows.map((r) => (JSON.parse(r.a.imageIdsJson) as string[])[0]).filter((x): x is string => Boolean(x));
+    const credits = new Map<string, string | null>();
+    if (firstIds.length) {
+      const imgs = await c.get("db").select({ id: images.id, credit: images.license }).from(images).where(inArray(images.id, firstIds.slice(0, 50)));
+      for (const i of imgs) credits.set(i.id, i.credit);
+    }
+    return c.json({
+      articles: rows.map((r) => {
+        const cover = (JSON.parse(r.a.imageIdsJson) as string[])[0];
+        const ok = cover && credits.has(cover);
+        return {
+          serviceSlug: r.slug,
+          serviceName: r.name,
+          title: r.a.title,
+          intro: r.a.intro,
+          cover: ok ? { url: `/api/images/${cover}`, credit: credits.get(cover) ?? null } : null,
+        };
+      }),
+    });
   })
   .get("/:slug", async (c) => {
     const row = await c

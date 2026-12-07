@@ -103,7 +103,7 @@ export function PushSwitch() {
     <div className="card gold">
       {state === "on" && (
         <div className="row between">
-          <span>🔔 Phone notifications are on for this device.</span>
+          <span>Phone notifications are on for this device.</span>
           <button className="linklike" onClick={turnOff}>
             Turn off
           </button>

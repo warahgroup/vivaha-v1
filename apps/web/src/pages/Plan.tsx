@@ -74,7 +74,7 @@ function PlanInner() {
         <div className="card gold">
           <p>Add your wedding date and Vivaha will make a checklist with due dates for you.</p>
           <Link className="btn" to="/profile">
-            📅 Add wedding date
+            Add wedding date
           </Link>
         </div>
       )}
@@ -97,7 +97,7 @@ function PlanInner() {
 
       <div className="card">
         <h2>To do ({open.length})</h2>
-        {open.length === 0 && <p className="muted">All done. 🎉</p>}
+        {open.length === 0 && <p className="muted">All done.</p>}
         {open.map((t) => (
           <div key={t.id} className="row between">
             <label className="check" style={{ flex: 1 }}>

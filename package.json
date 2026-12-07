@@ -6,12 +6,16 @@
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
     "build": "pnpm --filter @vivaha/web build",
-    "deploy": "pnpm build && pnpm --filter @vivaha/api run deploy"
+    "deploy": "pnpm build && pnpm --filter @vivaha/api run deploy",
+    "e2e": "playwright test -c e2e/playwright.config.ts"
   },
   "pnpm": {
     "onlyBuiltDependencies": [
       "esbuild",
       "workerd"
     ]
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0"
   }
 }

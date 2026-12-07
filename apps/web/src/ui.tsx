@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, Navigate } from "react-router";
 import { ApiError } from "./api";
 import { demoLogin, startGoogleLogin, useAuth } from "./auth";
+import { IconBack } from "./icons";
 
 /** Every screen starts with a title and one plain sentence saying what the screen is for. */
 export function PageHead({ title, what, back }: { title: string; what?: string; back?: { to: string; label: string } }) {
@@ -9,7 +10,7 @@ export function PageHead({ title, what, back }: { title: string; what?: string; 
     <div className="page-head">
       {back && (
         <Link className="back" to={back.to}>
-          ‹ {back.label}
+          <IconBack size={16} /> {back.label}
         </Link>
       )}
       <h1>{title}</h1>
@@ -19,7 +20,12 @@ export function PageHead({ title, what, back }: { title: string; what?: string; 
 }
 
 export function Loading({ text = "Loading…" }: { text?: string }) {
-  return <p className="muted">{text}</p>;
+  return (
+    <p className="loading" role="status">
+      <span className="spin" aria-hidden="true" />
+      {text}
+    </p>
+  );
 }
 
 export function ErrorBox({ error, retry }: { error: ApiError | Error | string | null; retry?: () => void }) {
@@ -258,7 +264,7 @@ export function DemoBar() {
     window.location.href = "/";
   }
   return (
-    <div style={{ background: "#e9e4f5", color: "#3b2f66", fontSize: "0.85rem", padding: "6px 16px", display: "flex", gap: 8, flexWrap: "wrap" }}>
+    <div className="demo-bar">
       <span>
         <b>Preview mode</b>: example data, sample chat replies.
       </span>

@@ -5,6 +5,7 @@ import { useAuth } from "../auth";
 import { formatDate, formatWhen, useLoad } from "../hooks";
 import { NeedsLogin } from "../layout";
 import { ErrorBox, Loading, PageHead, Sheet, StatusPill } from "../ui";
+import { IconChat } from "../icons";
 
 export function ServiceList() {
   return (
@@ -96,7 +97,7 @@ function ServiceInner() {
       </div>
 
       <Link className="btn big" to={`/chats/service:${slug}`}>
-        💬 Chat about {s.name.toLowerCase()}
+        <IconChat size={18} /> Chat about {s.name.toLowerCase()}
       </Link>
 
       {done && <div className="ok">{done}</div>}
@@ -138,7 +139,7 @@ function ServiceInner() {
         <h2>Meet the vendor</h2>
         <p>Pick a day and a time of day. Vivaha staff will call you to confirm the meeting. A Vivaha consultant can join you.</p>
         <button className="btn" onClick={() => setMeeting(true)}>
-          📅 Book a meeting
+          Book a meeting
         </button>
       </div>
 
@@ -277,10 +278,10 @@ export function MeetingSheet({
         2. Pick a time of day
         <div className="row">
           <button className={`btn ${slot === "morning" ? "" : "secondary"}`} onClick={() => setSlot("morning")}>
-            ☀️ Morning (10 AM–1 PM)
+            Morning (10 AM–1 PM)
           </button>
           <button className={`btn ${slot === "evening" ? "" : "secondary"}`} onClick={() => setSlot("evening")}>
-            🌙 Evening (4–7 PM)
+            Evening (4–7 PM)
           </button>
         </div>
       </div>

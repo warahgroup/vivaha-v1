@@ -46,7 +46,7 @@ export function Family() {
               {data.plan.map((t, i) => (
                 <div key={i} className="row between">
                   <span style={t.done ? { textDecoration: "line-through", color: "var(--muted)" } : {}}>
-                    {t.done ? "✅" : "⬜"} {t.title}
+                    <span aria-label={t.done ? "Done" : "To do"}>{t.done ? "✓" : "○"}</span> {t.title}
                   </span>
                   <span className="small muted">{t.dueDate ? formatDate(t.dueDate) : ""}</span>
                 </div>

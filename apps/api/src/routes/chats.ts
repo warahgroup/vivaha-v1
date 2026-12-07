@@ -31,6 +31,8 @@ export function publicMessage(m: MessageRow, cards?: Map<string, VendorCard>) {
     text: m.text,
     status: m.aiStatus,
     createdAt: m.createdAt.toISOString(),
+    // The family's own id for the message: lets the app retry an unanswered one after a refresh.
+    ...(m.role === "user" && m.clientMsgId ? { clientMsgId: m.clientMsgId } : {}),
     ...(vendorCards.length ? { vendors: vendorCards } : {}),
   };
 }

@@ -19,6 +19,11 @@ import { Privacy } from "./pages/Privacy";
 import { Family } from "./pages/Family";
 import { NotFound } from "./pages/NotFound";
 import { Loading } from "./ui";
+import "@fontsource-variable/fraunces/opsz.css";
+import "@fontsource-variable/fraunces/opsz-italic.css";
+import "@fontsource-variable/manrope/index.css";
+import "@fontsource/noto-sans-tamil/tamil-400.css";
+import "@fontsource/noto-sans-tamil/tamil-600.css";
 import "./styles.css";
 
 // Admin code is loaded only when an admin opens it.

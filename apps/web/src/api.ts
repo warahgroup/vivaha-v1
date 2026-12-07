@@ -86,4 +86,12 @@ export type VendorCard = {
   isDemo: boolean;
   images: { id: string; url: string; caption: string | null }[];
 };
-export type Message = { id: string; role: "user" | "assistant" | "staff" | "system"; text: string; status: string; createdAt: string; vendors?: VendorCard[] };
+export type Message = {
+  id: string;
+  role: "user" | "assistant" | "staff" | "system";
+  text: string;
+  status: string;
+  createdAt: string;
+  clientMsgId?: string;
+  vendors?: VendorCard[];
+};

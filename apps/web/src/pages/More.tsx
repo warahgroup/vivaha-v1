@@ -2,16 +2,17 @@ import { useState } from "react";
 import { Link } from "react-router";
 import { useAuth } from "../auth";
 import { LoginSheet, PageHead } from "../ui";
+import { IconBell, IconBook, IconChat, IconLock, IconMemory, IconPhone, IconTag, IconTool, IconUser } from "../icons";
 
 const ITEMS = [
-  { to: "/services", ic: "🧾", label: "Services", what: "Vendors, quotes and status for each service" },
-  { to: "/learn", ic: "📖", label: "Learn", what: "Guides: prices, how to book, common questions" },
-  { to: "/notifications", ic: "🔔", label: "Notifications", what: "Updates from Vivaha staff" },
-  { to: "/contacts", ic: "📞", label: "Emergency contacts", what: "Important people for the wedding days" },
-  { to: "/my-details", ic: "🧠", label: "My wedding details", what: "What Vivaha remembers about your wedding" },
-  { to: "/expert", ic: "🙋", label: "Talk to an expert", what: "A Vivaha person calls you" },
-  { to: "/profile", ic: "👤", label: "Profile", what: "Wedding date, names, phone, delete data" },
-  { to: "/privacy", ic: "🔒", label: "Privacy policy", what: "What we keep and why" },
+  { to: "/services", ic: IconTag, label: "Services", what: "Guide, your quote requests and status for each service" },
+  { to: "/learn", ic: IconBook, label: "Learn", what: "Guides: prices, how to book, common questions" },
+  { to: "/notifications", ic: IconBell, label: "Notifications", what: "Updates from Vivaha staff" },
+  { to: "/contacts", ic: IconPhone, label: "Emergency contacts", what: "Important people for the wedding days" },
+  { to: "/my-details", ic: IconMemory, label: "My wedding details", what: "What Vivaha remembers about your wedding" },
+  { to: "/expert", ic: IconChat, label: "Talk to an expert", what: "A Vivaha person calls you" },
+  { to: "/profile", ic: IconUser, label: "Profile", what: "Wedding date, names, phone, delete data" },
+  { to: "/privacy", ic: IconLock, label: "Privacy policy", what: "What we keep and why" },
 ];
 
 export function More() {
@@ -32,8 +33,8 @@ export function More() {
         {ITEMS.map((i) => (
           <Link key={i.to} to={i.to} className="chev">
             <span className="row" style={{ flexWrap: "nowrap" }}>
-              <span aria-hidden style={{ fontSize: "1.3rem" }}>
-                {i.ic}
+              <span className="list-ic">
+                <i.ic size={18} />
               </span>
               <span className="stack" style={{ gap: 0 }}>
                 <b>{i.label}</b>
@@ -44,7 +45,12 @@ export function More() {
         ))}
         {user?.role === "admin" && (
           <a href="/admin" className="chev">
-            <b>🛠 Admin panel</b>
+            <span className="row" style={{ flexWrap: "nowrap" }}>
+              <span className="list-ic">
+                <IconTool size={18} />
+              </span>
+              <b>Admin panel</b>
+            </span>
           </a>
         )}
       </div>

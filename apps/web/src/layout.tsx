@@ -2,13 +2,14 @@ import { useState, type ReactNode } from "react";
 import { Link, NavLink, Navigate, Outlet, useLocation } from "react-router";
 import { useAuth } from "./auth";
 import { DemoBar, LoginSheet, Loading } from "./ui";
+import { IconBell, IconChat, IconHome, IconMenu, IconPlan, Mark } from "./icons";
 
-/** Four tabs only, each with an icon AND a word, so nobody has to guess. */
+/** Four tabs, each with a drawn icon AND a word, so nobody has to guess. Chat is the one that stands out. */
 const TABS = [
-  { to: "/", label: "Home", ic: "🏠", end: true },
-  { to: "/chats", label: "Chats", ic: "💬" },
-  { to: "/plan", label: "Plan", ic: "✅" },
-  { to: "/more", label: "More", ic: "☰" },
+  { to: "/", label: "Home", Ic: IconHome, end: true },
+  { to: "/chats/assistant", label: "Chat", Ic: IconChat, chat: true },
+  { to: "/plan", label: "Plan", Ic: IconPlan },
+  { to: "/more", label: "More", Ic: IconMenu },
 ];
 
 export function Layout() {
@@ -16,30 +17,39 @@ export function Layout() {
   const loc = useLocation();
   const inChat = /^\/chats\/.+/.test(loc.pathname);
   return (
-    <div className="app">
+    <div className={`app${inChat ? " no-nav" : ""}`}>
       <header className="topbar">
-        <Link className="brand" to="/">
-          Vivaha
+        <Link className="brand" to="/" aria-label="Vivaha home">
+          <Mark size={26} />
+          <span className="stack" style={{ gap: 0 }}>
+            <span className="word">Vivaha</span>
+          </span>
+          <span className="place">Thanjavur</span>
         </Link>
-        <span className="small" style={{ opacity: 0.8 }}>
-          Thanjavur wedding planner
-        </span>
         <span className="spacer" />
-        {user && (
-          <Link to="/notifications" aria-label="Notifications">
-            🔔
+        <nav className="topnav" aria-label="Main">
+          {TABS.map((t) => (
+            <NavLink key={t.to} to={t.to} end={t.end}>
+              {t.label}
+            </NavLink>
+          ))}
+          <NavLink to="/learn">Guides</NavLink>
+        </nav>
+        {user ? (
+          <Link className="iconbtn" to="/notifications" aria-label="Notifications">
+            <IconBell />
           </Link>
-        )}
+        ) : null}
       </header>
       <DemoBar />
       <Outlet />
       {!inChat && (
         <div className="bottomnav">
-          <nav>
+          <nav aria-label="Main">
             {TABS.map((t) => (
-              <NavLink key={t.to} to={t.to} end={t.end}>
-                <span className="ic" aria-hidden>
-                  {t.ic}
+              <NavLink key={t.to} to={t.to} end={t.end} className={t.chat ? "chat-tab" : undefined}>
+                <span className="ic">
+                  <t.Ic size={22} />
                 </span>
                 {t.label}
               </NavLink>
