@@ -30,7 +30,7 @@ No database migration was needed: every fix uses existing tables (`rate_counters
 | Problem | Fix | Files |
 |---|---|---|
 | Chat not the first thing on the landing page; login asked before typing | New landing: headline, the chat box with Vivaha's greeting, the six suggested prompts and a send button above the fold on phones. The typed message is kept on the device (30 min) through Google login and sent automatically when chat opens. | `apps/web/src/pages/Home.tsx`, `apps/web/src/composer.tsx` |
-| Old light theme | Night theme: near-black aubergine, deep purple for the family's messages, gold for brand and main actions; themed focus rings, selection, scrollbars, date pickers | `apps/web/src/styles.css`, `index.html`, `manifest.webmanifest`, `icon.svg` |
+| Old light theme | Night theme from four warm blacks in warah's swatch (Carbon Black, Licorice, Midnight Black, Smoke Black), no blue anywhere, gold only for brand and main actions; themed focus rings, selection, scrollbars, date pickers | `apps/web/src/styles.css`, `index.html`, `manifest.webmanifest`, `icon.svg` |
 | System fonts | Self-hosted Fraunces (headings), Manrope (text), Noto Sans Tamil (Tamil script) | `apps/web/src/main.tsx`, `apps/web/package.json` |
 | Emoji as icons | One drawn icon set and a Vivaha mark | `apps/web/src/icons.tsx`, pages |
 | Chat screen | Conversation list beside the chat on desktop, Vivaha avatar replies, animated typing dots, suggested prompts in an empty chat, auto-growing message box, "Ask again" for a message the AI never answered (survives refresh, no duplicate), single pause notice | `apps/web/src/pages/Chats.tsx`, `apps/api/src/routes/chats.ts` (`clientMsgId` in the user's own messages) |
