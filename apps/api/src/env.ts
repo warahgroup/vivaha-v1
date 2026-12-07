@@ -28,6 +28,8 @@ export interface Env {
   /** Random 32+ character string that signs session cookies. */
   BETTER_AUTH_SECRET?: string;
   GEMINI_API_KEY?: string;
+  GROQ_API_KEY?: string;
+  GROQ_MODEL?: string;
   /** Web Push (VAPID). Public key is also given to the browser. */
   VAPID_PUBLIC_KEY?: string;
   VAPID_PRIVATE_KEY?: string;

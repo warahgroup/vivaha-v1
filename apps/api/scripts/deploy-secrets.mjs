@@ -9,7 +9,7 @@ const existing = new Set(JSON.parse(readFileSync(process.argv[2], "utf8") || "[]
 const siteUrl = process.argv[3];
 const out = {};
 
-const FROM_GITHUB = ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "BOOTSTRAP_ADMIN_EMAIL", "TURNSTILE_SECRET", "GEMINI_API_KEY", "BACKUP_WEBHOOK_SECRET", "DEMO_PASSCODE", "CLOUDINARY_URL"];
+const FROM_GITHUB = ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "BOOTSTRAP_ADMIN_EMAIL", "TURNSTILE_SECRET", "GEMINI_API_KEY", "GROQ_API_KEY", "BACKUP_WEBHOOK_SECRET", "DEMO_PASSCODE", "CLOUDINARY_URL"];
 for (const k of FROM_GITHUB) if (process.env[k]) out[k] = process.env[k];
 
 const b64url = (buf) => Buffer.from(buf).toString("base64url");
