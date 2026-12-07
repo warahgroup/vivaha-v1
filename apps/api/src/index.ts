@@ -6,6 +6,7 @@ import { loadUser } from "./auth/middleware";
 import { ConfigError } from "./env";
 import { fail } from "./lib/errors";
 import { adminRoutes } from "./routes/admin";
+import { chatRoutes } from "./routes/chats";
 import { dashboardRoutes } from "./routes/dashboard";
 import { meRoutes } from "./routes/me";
 import { weddingRoutes } from "./routes/wedding";
@@ -43,6 +44,7 @@ app.get("/api/health", async (c) => {
 app.route("/api/me", meRoutes);
 app.route("/api/wedding", weddingRoutes);
 app.route("/api/dashboard", dashboardRoutes);
+app.route("/api/chats", chatRoutes);
 app.route("/api/admin", adminRoutes);
 
 app.notFound((c) => fail(c, 404, "not_found", "This page does not exist."));

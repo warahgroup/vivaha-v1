@@ -275,6 +275,9 @@ export const messages = sqliteTable(
     uniqueIndex("messages_client_uq").on(t.chatId, t.clientMsgId),
     index("messages_chat_idx").on(t.chatId, t.id),
     index("messages_extract_idx").on(t.extractStatus, t.id),
+    index("messages_wedding_time_idx").on(t.weddingId, t.createdAt),
+    /** One reply per user message, even if two retries race. */
+    uniqueIndex("messages_reply_uq").on(t.replyToId),
     check("messages_role_ck", oneOf("role", MESSAGE_ROLES)),
     check("messages_ai_ck", oneOf("ai_status", AI_STATUSES)),
     check("messages_extract_ck", oneOf("extract_status", EXTRACT_STATUSES)),

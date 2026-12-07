@@ -6,6 +6,12 @@ export interface Env {
   BETTER_AUTH_URL: string;
   /** Origin of the web app, allowed to call the API with cookies. */
   WEB_ORIGIN: string;
+  /** "gemini" for now. */
+  AI_PROVIDER?: string;
+  AI_CHAT_MODEL?: string;
+  AI_LIGHT_MODEL?: string;
+  /** Optional Cloudflare AI Gateway base URL for the provider. */
+  AI_GATEWAY_BASE?: string;
   // ---- secrets ----
   /** Google account that becomes admin on first login (warahgroup@gmail.com). */
   BOOTSTRAP_ADMIN_EMAIL?: string;
