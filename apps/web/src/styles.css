@@ -142,3 +142,12 @@ pre.json { background: #fff; border: 1px solid var(--line); border-radius: 8px; 
 .photo-strip figure { margin: 0; flex: none; width: 220px; scroll-snap-align: start; }
 .photo-strip img { width: 220px; height: 160px; object-fit: cover; border-radius: 12px; background: var(--beige); display: block; }
 .photo-strip figcaption { font-size: 0.82rem; color: var(--muted, #6b5e55); margin-top: 4px; }
+
+/* Vendor cards under a chat reply */
+.msg-group { display: flex; flex-direction: column; }
+.vendor-cards { display: flex; gap: 10px; overflow-x: auto; padding: 4px 2px 8px; scroll-snap-type: x mandatory; align-self: stretch; }
+.vendor-card { flex: none; width: 240px; background: #fff; border: 1px solid var(--line, #e8dccb); border-radius: 14px; overflow: hidden; scroll-snap-align: start; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+.vendor-photos { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; }
+.vendor-photos img { flex: none; width: 240px; height: 150px; object-fit: cover; scroll-snap-align: start; background: var(--beige); }
+.vendor-body { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 6px; }
+.vendor-budget { font-size: 0.92rem; }

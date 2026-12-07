@@ -270,6 +270,8 @@ export const messages = sqliteTable(
     aiStatus: text("ai_status", { enum: AI_STATUSES }).notNull().default("pending"),
     extractStatus: text("extract_status", { enum: EXTRACT_STATUSES }).notNull().default("pending"),
     extractAttempts: integer("extract_attempts").notNull().default(0),
+    /** For an assistant row: vendors shown as cards under the reply (JSON array of vendor ids). */
+    vendorIdsJson: text("vendor_ids_json"),
     tokensIn: integer("tokens_in"),
     tokensOut: integer("tokens_out"),
     createdAt: createdAt(),
@@ -400,6 +402,8 @@ export const vendors = sqliteTable(
     phone: text("phone"),
     /** ADMIN-ONLY. */
     priceNotes: text("price_notes"),
+    /** Families see this on the vendor card in chat, e.g. "₹40,000 to ₹1.5 lakh". A rough guide, set by admin. */
+    budgetRange: text("budget_range"),
     /** ADMIN-ONLY. Has Vivaha talked to this vendor yet? */
     partnerStatus: text("partner_status", { enum: VENDOR_PARTNER_STATUSES }).notNull().default("partner"),
     /** ADMIN-ONLY. Source, Google rating, website, address. */

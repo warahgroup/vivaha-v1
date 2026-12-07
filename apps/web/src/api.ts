@@ -74,4 +74,16 @@ export type Wedding = {
   version: number;
 };
 
-export type Message = { id: string; role: "user" | "assistant" | "staff" | "system"; text: string; status: string; createdAt: string };
+/** A vendor as families see it: shown only as a card under a chat reply. Never a phone number. */
+export type VendorCard = {
+  id: string;
+  name: string;
+  area: string | null;
+  about: string | null;
+  budgetRange: string | null;
+  serviceSlug: string;
+  serviceName: string;
+  isDemo: boolean;
+  images: { id: string; url: string; caption: string | null }[];
+};
+export type Message = { id: string; role: "user" | "assistant" | "staff" | "system"; text: string; status: string; createdAt: string; vendors?: VendorCard[] };

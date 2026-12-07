@@ -7,7 +7,7 @@ import { ErrorBox, Loading, PageHead } from "../ui";
 import { VENDOR_PARTNER_LABELS, VENDOR_PARTNER_STATUSES, type VendorPartnerStatus } from "@vivaha/shared/src/enums";
 
 type Service = { id: string; slug: string; name: string; sort: number; active: boolean };
-type Vendor = { id: string; serviceId: string; name: string; area: string | null; about: string | null; phone: string | null; priceNotes: string | null; partnerStatus: VendorPartnerStatus; adminNotes: string | null; isDemo: boolean; active: boolean };
+type Vendor = { id: string; serviceId: string; name: string; area: string | null; about: string | null; phone: string | null; priceNotes: string | null; budgetRange: string | null; partnerStatus: VendorPartnerStatus; adminNotes: string | null; isDemo: boolean; active: boolean };
 
 function useServices() {
   return useLoad<{ services: Service[] }>("/api/admin/services");
@@ -92,7 +92,10 @@ export function Vendors() {
                   <td>
                     <b>{v.name}</b> {v.isDemo && <span className="pill demo">Demo</span>} {!v.active && <span className="pill red">Off</span>}{" "}
                     {!v.isDemo && v.partnerStatus !== "partner" && <span className="pill">{VENDOR_PARTNER_LABELS[v.partnerStatus]}</span>}
-                    <div className="small muted">{v.area}</div>
+                    <div className="small muted">
+                      {v.area}
+                      {v.budgetRange ? ` · ${v.budgetRange}` : " · no budget set"}
+                    </div>
                   </td>
                   <td>{names.get(v.serviceId)}</td>
                   <td>{v.phone ?? "-"}</td>
@@ -150,6 +153,7 @@ function VendorForm({ v, services, onSave, onCancel }: { v: Partial<Vendor>; ser
           about: f.about || null,
           phone: f.phone || null,
           priceNotes: f.priceNotes || null,
+          budgetRange: f.budgetRange || null,
           partnerStatus: f.partnerStatus ?? "not_contacted",
           adminNotes: f.adminNotes || null,
           isDemo: Boolean(f.isDemo),
@@ -183,8 +187,12 @@ function VendorForm({ v, services, onSave, onCancel }: { v: Partial<Vendor>; ser
         </label>
       </div>
       <label className="field">
-        About <span className="hint">Families and the AI see this</span>
+        About <span className="hint">The AI reads this to pick vendors; families see vendors only as cards in chat</span>
         <textarea value={f.about ?? ""} maxLength={500} onChange={(e) => set("about", e.target.value)} />
+      </label>
+      <label className="field">
+        Usual budget <span className="hint">Families see this on the vendor card in chat, e.g. “₹40,000 to ₹1.5 lakh”</span>
+        <input type="text" value={f.budgetRange ?? ""} maxLength={80} onChange={(e) => set("budgetRange", e.target.value)} />
       </label>
       <label className="field">
         Price notes <span className="hint">Admin only, never shown</span>

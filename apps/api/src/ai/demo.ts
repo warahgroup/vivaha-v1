@@ -16,6 +16,11 @@ export const demoProvider: AiProvider = {
     const parts = [`(Demo reply. A real AI key gives proper answers.) You said: "${last.slice(0, 160)}".`];
     if (remembered.length) parts.push(`What I remember about your wedding:\n${remembered.slice(0, 8).join("\n")}`);
     if (quotes.length) parts.push(`Quotes shared with you:\n${quotes.join("\n")}`);
+    // Asked for vendors: show the first ones as cards, like the real AI does with [vN] tags.
+    if (/vendor|option|suggest|recommend|show|who|kaatu|sollu/i.test(last)) {
+      const tags = blockLines(req.system, "VENDORS").map((l) => /\[(v\d+)\]/.exec(l)?.[1]).filter(Boolean).slice(0, 3);
+      if (tags.length) parts.push(`Here are some vendors you can look at:\n${tags.map((t) => `[${t}]`).join("\n")}`);
+    }
     return ok(parts.join("\n\n"));
   },
 };

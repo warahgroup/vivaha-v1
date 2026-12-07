@@ -5,6 +5,8 @@ import { sniffImage } from "../src/routes/admin/content";
 import { dueDateFor } from "../src/lib/plan-templates";
 import { api, BASE, loginAs } from "./helpers";
 import { installFakeAi } from "./fake-ai";
+import { getDb } from "../src/db/client";
+import { loadVendorCards } from "../src/chat/vendorCards";
 
 installFakeAi();
 beforeAll(async () => {
@@ -144,7 +146,7 @@ describe("images", () => {
     return { status: res.status, json: (await res.json()) as any };
   };
 
-  it("lets an admin upload a real image and anyone view it on the vendor", async () => {
+  it("lets an admin upload a real image and shows it on the vendor card", async () => {
     const admin = await loginAs({ role: "admin" });
     const r = await upload(admin.cookie, png, { vendorId: "demo_v_deco_2", caption: "Marigold stage", isDemo: "true" });
     expect(r.status).toBe(201);
@@ -152,10 +154,9 @@ describe("images", () => {
     expect(img.status).toBe(200);
     expect(img.headers.get("content-type")).toBe("image/png");
     expect(new Uint8Array(await img.arrayBuffer())).toEqual(png);
-    const u = await planner();
-    const svc = await api("/api/services/decoration", { cookie: u.cookie });
-    const vendor = svc.json.vendors.find((v: { id: string }) => v.id === "demo_v_deco_2");
-    expect(vendor.images[0]).toMatchObject({ caption: "Marigold stage" });
+    // Families see it on the vendor's card in chat.
+    const cards = await loadVendorCards(getDb(env.DB), ["demo_v_deco_2"]);
+    expect(cards.get("demo_v_deco_2")!.images[0]).toMatchObject({ caption: "Marigold stage", url: r.json.image.url });
   });
 
   it("refuses files that are not images, whatever their name says", async () => {

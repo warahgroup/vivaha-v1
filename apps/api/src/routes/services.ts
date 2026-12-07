@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, isNotNull } from "drizzle-orm";
+import { and, desc, eq, isNotNull } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
 import {
@@ -10,32 +10,13 @@ import {
 } from "@vivaha/shared";
 import { requireUser } from "../auth/middleware";
 import type { Db } from "../db/client";
-import { adminAlerts, chats, images, leads, learnArticles, meetings, messages, quotes, services, vendors, weddingServices } from "../db/schema";
+import { adminAlerts, chats, leads, learnArticles, meetings, messages, quotes, services, vendors, weddingServices } from "../db/schema";
 import { readBody } from "../lib/body";
 import { isRealDate, todayIST } from "../lib/dates";
 import { fail } from "../lib/errors";
 import { leadScore } from "../lib/lead-score";
 import type { AppEnv } from "../types";
 import { getOwnWedding } from "./wedding";
-
-/** Vendor fields a user may see. Phone and price notes are never included. */
-export async function publicVendors(db: Db, serviceId: string) {
-  const rows = await db
-    .select({ id: vendors.id, name: vendors.name, area: vendors.area, about: vendors.about, isDemo: vendors.isDemo, ratingAvg: vendors.ratingAvg })
-    .from(vendors)
-    .where(and(eq(vendors.serviceId, serviceId), eq(vendors.active, true)))
-    .orderBy(desc(vendors.ratingAvg), vendors.name);
-  const imgs = rows.length
-    ? await db
-        .select({ id: images.id, vendorId: images.vendorId, caption: images.caption })
-        .from(images)
-        .where(inArray(images.vendorId, rows.map((r) => r.id)))
-    : [];
-  return rows.map((v) => ({
-    ...v,
-    images: imgs.filter((i) => i.vendorId === v.id).map((i) => ({ id: i.id, url: `/api/images/${i.id}`, caption: i.caption })),
-  }));
-}
 
 /** Quotes staff has shared with this family for one service (summaries only), for the AI to compare. */
 export async function sharedQuotes(db: Db, weddingId: string, serviceId: string) {
@@ -76,14 +57,16 @@ export const MAX_OPEN_MEETINGS = 3;
 // Mounted at /api, so middleware goes on each route (a "*" here would catch every /api path).
 export const serviceRoutes = new Hono<AppEnv>()
 
-  /** One service screen: status, guide, vendors, this family's requests, quotes and meetings. */
+  /**
+   * One service screen: status, guide, this family's requests and quotes.
+   * No vendor list here: families see vendors only inside chat, when they ask (vendor cards).
+   */
   .get("/services/:slug", requireUser(), async (c) => {
     const db = c.get("db");
     const svc = await db.query.services.findFirst({ where: and(eq(services.slug, c.req.param("slug")), eq(services.active, true)) });
     if (!svc) return fail(c, 404, "not_found", "This service does not exist.");
     const wedding = await getOwnWedding(db, c.get("user")!.id);
-    const [vendorList, article, ws, myLeads, myQuotes] = await Promise.all([
-      publicVendors(db, svc.id),
+    const [article, ws, myLeads, myQuotes] = await Promise.all([
       db.query.learnArticles.findFirst({ where: and(eq(learnArticles.serviceId, svc.id), eq(learnArticles.published, true)) }),
       wedding ? db.query.weddingServices.findFirst({ where: and(eq(weddingServices.weddingId, wedding.id), eq(weddingServices.serviceId, svc.id)) }) : undefined,
       wedding
@@ -99,7 +82,6 @@ export const serviceRoutes = new Hono<AppEnv>()
     return c.json({
       service: { slug: svc.slug, name: svc.name, status, ...SERVICE_STATUS_LABELS[status] },
       guide: article ? { title: article.title, intro: article.intro, steps: JSON.parse(article.stepsJson) as string[] } : null,
-      vendors: vendorList,
       requests: myLeads.map((l) => ({ ...l, statusText: LEAD_STATUS_FOR_USER[l.status] })),
       quotes: myQuotes.map((q) => ({ vendorName: q.vendorName, summary: q.summary, sharedAt: q.sharedAt?.toISOString() ?? null })),
     });

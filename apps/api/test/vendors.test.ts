@@ -25,20 +25,55 @@ async function planner(withPhone = true) {
 const askQuote = (cookie: string, vendorId: string, consent: unknown = true) =>
   api("/api/leads", { cookie, method: "POST", body: { vendorId, consent, clientMsgId: cid() } });
 
-describe("service screen", () => {
-  it("shows status, guide and vendors without phone numbers or prices", async () => {
-    const admin = await loginAs({ role: "admin" });
-    await api("/api/admin/vendors/demo_v_photo_1", { cookie: admin.cookie, method: "PATCH", body: { phone: "9876543210", priceNotes: "Rs 1.2L full day" } });
+describe("vendors in chat", () => {
+  it("are not listed on the service screen", async () => {
     const u = await planner();
     const r = await api("/api/services/photography", { cookie: u.cookie });
     expect(r.status).toBe(200);
     expect(r.json.service).toMatchObject({ slug: "photography", status: "not_started", label: "Not started" });
     expect(r.json.guide.title).toBe("Wedding photography");
-    expect(r.json.vendors.map((v: { name: string }) => v.name)).toContain("Big Temple Frames (Demo)");
-    const text = JSON.stringify(r.json);
-    expect(text).not.toContain("9876543210");
-    expect(text).not.toContain("1.2L");
-    expect(Object.keys(r.json.vendors[0]).sort()).toEqual(["about", "area", "id", "images", "isDemo", "name", "ratingAvg"]);
+    expect(r.json.vendors).toBeUndefined();
+  });
+
+  it("show as cards with name, budget and photos when the AI tags them, never phone or prices", async () => {
+    const admin = await loginAs({ role: "admin" });
+    await api("/api/admin/vendors/demo_v_photo_1", {
+      cookie: admin.cookie,
+      method: "PATCH",
+      body: { phone: "9876543210", priceNotes: "Rs 1.2L full day", budgetRange: "₹50,000 to ₹1 lakh", adminNotes: "secret note" },
+    });
+    let tag = "";
+    ai.setReply((req) => {
+      const line = req.system.split("\n").find((l) => l.includes("Big Temple Frames (Demo)"))!;
+      expect(line).toContain("Usual budget: ₹50,000 to ₹1 lakh");
+      expect(line).not.toContain("9876543210");
+      tag = /\[(v\d+)\]/.exec(line)![1]!;
+      return `Here are two good options:\n[${tag}]\n[v99]`;
+    });
+    const u = await planner();
+    const r = await api("/api/chats/service:photography/messages", { cookie: u.cookie, method: "POST", body: { clientMsgId: cid(), text: "show me photographers" } });
+    expect(r.status).toBe(200);
+    expect(r.json.reply.text).toBe("Here are two good options:");
+    // [v99] is not on the list: ignored, so the AI can never show an unknown vendor.
+    expect(r.json.reply.vendors).toHaveLength(1);
+    expect(r.json.reply.vendors[0]).toMatchObject({ id: "demo_v_photo_1", name: "Big Temple Frames (Demo)", budgetRange: "₹50,000 to ₹1 lakh", serviceSlug: "photography" });
+    expect(Object.keys(r.json.reply.vendors[0]).sort()).toEqual(["about", "area", "budgetRange", "id", "images", "isDemo", "name", "serviceName", "serviceSlug"]);
+    const again = await api("/api/chats/service:photography/messages", { cookie: u.cookie });
+    const text = JSON.stringify(again.json);
+    expect(again.json.messages.at(-1).vendors[0].id).toBe("demo_v_photo_1");
+    for (const secret of ["9876543210", "1.2L", "secret note", "not_contacted", "[v"]) expect(text).not.toContain(secret);
+  });
+
+  it("are offered in the main chat too, from every service", async () => {
+    ai.setReply((req) => {
+      const line = req.system.split("\n").find((l) => l.includes("Vazhai Ilai Caterers (Demo)"))!;
+      expect(line).toContain("- Catering");
+      return `Try this caterer [${/\[(v\d+)\]/.exec(line)![1]}]`;
+    });
+    const u = await planner();
+    const r = await api("/api/chats/assistant/messages", { cookie: u.cookie, method: "POST", body: { clientMsgId: cid(), text: "suggest a caterer" } });
+    expect(r.json.reply.text).toBe("Try this caterer");
+    expect(r.json.reply.vendors[0]).toMatchObject({ name: "Vazhai Ilai Caterers (Demo)", serviceSlug: "catering" });
   });
 });
 

@@ -16,6 +16,7 @@ const vendorFields = z
     about: z.string().trim().max(500).nullable().optional(),
     phone: z.string().trim().max(20).nullable().optional(),
     priceNotes: z.string().trim().max(1000).nullable().optional(),
+    budgetRange: z.string().trim().max(80).nullable().optional(),
     partnerStatus: z.enum(VENDOR_PARTNER_STATUSES).optional(),
     adminNotes: z.string().trim().max(2000).nullable().optional(),
     isDemo: z.boolean().optional(),

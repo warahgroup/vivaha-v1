@@ -7,6 +7,7 @@ import { AiBusyError } from "../ai/provider";
 import { requireUser } from "../auth/middleware";
 import { buildContext } from "../chat/context";
 import { CANNED, scrubReply } from "../chat/prompt";
+import { loadVendorCards, messageVendorIds, takeVendorTags, type VendorCard } from "../chat/vendorCards";
 import type { Db } from "../db/client";
 import { adminAlerts, chats, messages, services } from "../db/schema";
 import { fail } from "../lib/errors";
@@ -17,8 +18,21 @@ import { getOwnWedding } from "./wedding";
 type MessageRow = typeof messages.$inferSelect;
 type ChatRow = typeof chats.$inferSelect;
 
-export function publicMessage(m: MessageRow) {
-  return { id: m.id, role: m.role, text: m.text, status: m.aiStatus, createdAt: m.createdAt.toISOString() };
+export function publicMessage(m: MessageRow, cards?: Map<string, VendorCard>) {
+  const vendorCards = cards ? messageVendorIds(m.vendorIdsJson).flatMap((id) => cards.get(id) ?? []) : [];
+  return {
+    id: m.id,
+    role: m.role,
+    text: m.text,
+    status: m.aiStatus,
+    createdAt: m.createdAt.toISOString(),
+    ...(vendorCards.length ? { vendors: vendorCards } : {}),
+  };
+}
+
+/** Load the vendor cards that a set of messages shows (one query for all). */
+async function cardsFor(db: Db, rows: MessageRow[]) {
+  return loadVendorCards(db, rows.flatMap((m) => messageVendorIds(m.vendorIdsJson)));
 }
 
 /** "assistant" or "service:<slug>" for an active service. */
@@ -99,7 +113,9 @@ export const chatRoutes = new Hono<AppEnv>()
       .where(and(eq(messages.chatId, chat.id), before ? lt(messages.id, before) : sql`1 = 1`))
       .orderBy(desc(messages.id))
       .limit(31);
-    return c.json({ messages: rows.slice(0, 30).reverse().map(publicMessage), hasMore: rows.length > 30 });
+    const page = rows.slice(0, 30).reverse();
+    const cards = await cardsFor(db, page);
+    return c.json({ messages: page.map((m) => publicMessage(m, cards)), hasMore: rows.length > 30 });
   })
 
   /**
@@ -137,7 +153,7 @@ export const chatRoutes = new Hono<AppEnv>()
     });
     if (userMsg) {
       const reply = await db.query.messages.findFirst({ where: eq(messages.replyToId, userMsg.id) });
-      if (reply) return c.json({ message: publicMessage(userMsg), reply: publicMessage(reply) });
+      if (reply) return c.json({ message: publicMessage(userMsg), reply: publicMessage(reply, await cardsFor(db, [reply])) });
       // No reply yet (AI was busy): fall through and try the AI again for the same message.
     } else {
       const verdict = await checkBeforeSave(db, wedding.id, text);
@@ -183,6 +199,7 @@ export const chatRoutes = new Hono<AppEnv>()
     let status: "ok" | "refused" = "ok";
     let tokensIn = 0;
     let tokensOut = 0;
+    let vendorIds: string[] = [];
     try {
       const out = await getAi(c.env).generate({ system: ctx.system, messages: ctx.history, maxOutputTokens: 600, tier: "chat" });
       tokensIn = out.tokensIn;
@@ -190,7 +207,11 @@ export const chatRoutes = new Hono<AppEnv>()
       if (out.blocked) {
         replyText = CANNED.blocked;
         status = "refused";
-      } else replyText = scrubReply(out.text);
+      } else {
+        const tagged = takeVendorTags(scrubReply(out.text), ctx.vendorRefs);
+        replyText = tagged.text || CANNED.blocked;
+        vendorIds = tagged.vendorIds;
+      }
     } catch (e) {
       const busy = e instanceof AiBusyError;
       await db.update(messages).set({ aiStatus: busy ? "busy" : "failed" }).where(eq(messages.id, userMsg.id));
@@ -210,7 +231,18 @@ export const chatRoutes = new Hono<AppEnv>()
     const [inserted] = await db.batch([
       db
         .insert(messages)
-        .values({ chatId: chat.id, weddingId: wedding.id, role: "assistant", text: replyText, replyToId: userMsg.id, aiStatus: "ok", extractStatus: "skipped", tokensIn, tokensOut })
+        .values({
+          chatId: chat.id,
+          weddingId: wedding.id,
+          role: "assistant",
+          text: replyText,
+          vendorIdsJson: vendorIds.length ? JSON.stringify(vendorIds) : null,
+          replyToId: userMsg.id,
+          aiStatus: "ok",
+          extractStatus: "skipped",
+          tokensIn,
+          tokensOut,
+        })
         .onConflictDoNothing()
         .returning(),
       db.update(messages).set({ aiStatus: status }).where(eq(messages.id, userMsg.id)),
@@ -223,5 +255,5 @@ export const chatRoutes = new Hono<AppEnv>()
     // stays "pending" and the cron job retries it.
     if (status === "ok") c.executionCtx.waitUntil(scheduleExtraction(c.env, userMsg.id));
 
-    return c.json({ message: publicMessage({ ...userMsg, aiStatus: status }), reply: publicMessage(reply) });
+    return c.json({ message: publicMessage({ ...userMsg, aiStatus: status }), reply: publicMessage(reply, await cardsFor(db, [reply])) });
   });

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
-import { ApiError, get, newClientId, post, type Message } from "../api";
+import { ApiError, get, newClientId, post, type Message, type VendorCard } from "../api";
+import { ConsentSheet } from "./Services";
 import { useAuth } from "../auth";
 import { formatWhen, useLoad } from "../hooks";
 import { NeedsLogin } from "../layout";
@@ -53,6 +54,7 @@ const QUICK: Record<string, string[]> = {
     "Traditional style",
     "Simple and elegant",
     "What should we book first?",
+    "Show me vendors",
   ],
   service: ["Show me vendors", "Show me sample photos", "What should I ask the vendor?", "What affects the price?", "I want a quote"],
 };
@@ -77,6 +79,9 @@ function ChatInner() {
   const [sending, setSending] = useState<Pending | null>(null);
   const [failed, setFailed] = useState<{ p: Pending; message: string; canRetry: boolean } | null>(null);
   const [loadErr, setLoadErr] = useState<ApiError | null>(null);
+  const [quoteFor, setQuoteFor] = useState<VendorCard | null>(null);
+  const [requested, setRequested] = useState<Set<string>>(new Set());
+  const [quoteDone, setQuoteDone] = useState<string | null>(null);
   const bottom = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -162,9 +167,18 @@ function ChatInner() {
           </div>
         )}
         {msgs?.map((m) => (
-          <div key={m.id} className={`bubble ${m.role === "user" ? "user" : "assistant"}`}>
-            {m.text}
-            <div className="meta">{formatWhen(m.createdAt)}</div>
+          <div key={m.id} className="msg-group">
+            <div className={`bubble ${m.role === "user" ? "user" : "assistant"}`}>
+              {m.text}
+              <div className="meta">{formatWhen(m.createdAt)}</div>
+            </div>
+            {m.vendors && m.vendors.length > 0 && (
+              <div className="vendor-cards">
+                {m.vendors.map((v) => (
+                  <VendorCardView key={v.id} v={v} onQuote={() => setQuoteFor(v)} requested={requested.has(v.id)} />
+                ))}
+              </div>
+            )}
           </div>
         ))}
         {sending && (
@@ -183,8 +197,20 @@ function ChatInner() {
             )}
           </div>
         )}
+        {quoteDone && <div className="ok">{quoteDone}</div>}
         <div ref={bottom} />
       </div>
+      {quoteFor && (
+        <ConsentSheet
+          vendor={quoteFor}
+          onClose={() => setQuoteFor(null)}
+          onDone={(msg) => {
+            setRequested((s) => new Set(s).add(quoteFor.id));
+            setQuoteFor(null);
+            setQuoteDone(msg);
+          }}
+        />
+      )}
 
       <div className="chat-input">
         {paused ? (
@@ -223,6 +249,48 @@ function ChatInner() {
               </button>
             </form>
           </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** A vendor the AI suggested: name, usual budget and sample photos. No phone number, ever. */
+function VendorCardView({ v, onQuote, requested }: { v: VendorCard; onQuote: () => void; requested: boolean }) {
+  return (
+    <div className="vendor-card">
+      {v.images.length > 0 && (
+        <div className="vendor-photos">
+          {v.images.map((img) => (
+            <img key={img.id} src={img.url} alt={img.caption ?? `${v.name} sample`} loading="lazy" />
+          ))}
+        </div>
+      )}
+      <div className="vendor-body">
+        <div className="row between">
+          <b>{v.name}</b>
+          {v.isDemo && <span className="pill demo">Demo</span>}
+        </div>
+        <div className="small muted">
+          {v.serviceName}
+          {v.area ? ` · 📍 ${v.area}` : ""}
+        </div>
+        <div className="vendor-budget">
+          {v.budgetRange ? (
+            <>
+              Usual budget: <b>{v.budgetRange}</b>
+            </>
+          ) : (
+            <span className="muted">Budget: ask for a quote</span>
+          )}
+        </div>
+        {v.images.length === 0 && <div className="small muted">Sample photos coming soon.</div>}
+        {requested ? (
+          <span className="ok small">✓ Quote requested</span>
+        ) : (
+          <button className="btn small" onClick={onQuote}>
+            Get a quote
+          </button>
         )}
       </div>
     </div>

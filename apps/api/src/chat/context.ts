@@ -36,14 +36,15 @@ export async function buildContext(
       .select({ text: aiNotes.text })
       .from(aiNotes)
       .where(and(eq(aiNotes.weddingId, chat.weddingId), eq(aiNotes.active, true))),
-    chat.serviceId
-      ? db
-          .select({ name: vendors.name, area: vendors.area, about: vendors.about, id: vendors.id })
-          .from(vendors)
-          .where(and(eq(vendors.serviceId, chat.serviceId), eq(vendors.active, true)))
-          .orderBy(desc(vendors.ratingAvg), vendors.name)
-          .limit(8)
-      : Promise.resolve([] as { name: string; area: string | null; about: string | null; id: string }[]),
+    // Service chat: that service's vendors with details. Main chat: every active vendor, short, so the
+    // family can ask "show me photographers" there too.
+    db
+      .select({ name: vendors.name, area: vendors.area, about: vendors.about, id: vendors.id, budgetRange: vendors.budgetRange, service: services.name })
+      .from(vendors)
+      .innerJoin(services, eq(services.id, vendors.serviceId))
+      .where(and(chat.serviceId ? eq(vendors.serviceId, chat.serviceId) : eq(services.active, true), eq(vendors.active, true)))
+      .orderBy(services.sort, desc(vendors.ratingAvg), vendors.name)
+      .limit(chat.serviceId ? 12 : 60),
     db
       .select({ id: messages.id, role: messages.role, text: messages.text })
       .from(messages)
@@ -88,7 +89,15 @@ export async function buildContext(
     serviceFacts: facts.filter((f) => f.scope !== "wedding"),
     serviceStatuses: statusRows.map((s) => ({ name: s.name, label: SERVICE_STATUS_LABELS[s.status].label })),
     aiNotes: [...notes.map((n) => n.text), ...vendorNotes.map((n) => `About ${vendorName.get(n.vendorId!)}: ${n.text}`)],
-    vendors: vendorRows,
+    vendors: vendorRows.map((v, i) => ({
+      ref: `v${i + 1}`,
+      name: v.name,
+      area: v.area,
+      // The main chat lists every vendor: keep it short there.
+      about: chat.serviceId ? v.about : null,
+      service: chat.serviceId ? null : v.service,
+      budgetRange: v.budgetRange,
+    })),
     summary: chat.summaryText,
     requests: requestRows.map((r) => ({ vendorName: r.vendorName, statusText: LEAD_STATUS_FOR_USER[r.status] })),
     quotes: quoteRows.map((q) => ({ vendorName: q.vendorName, summary: q.summary })),
@@ -99,5 +108,7 @@ export async function buildContext(
     .map((m) => ({ role: m.role, text: m.text }));
   // Providers expect the conversation to start with the user.
   while (history.length && history[0]!.role === "assistant") history.shift();
-  return { system, history };
+  /** [v1] in the reply = vendorRefs[0]. */
+  const vendorRefs = vendorRows.map((v) => v.id);
+  return { system, history, vendorRefs };
 }

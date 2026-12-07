@@ -58,18 +58,17 @@ function StatusLegend() {
   );
 }
 
-type Vendor = { id: string; name: string; area: string | null; about: string | null; isDemo: boolean; images: { id: string; url: string; caption: string | null }[] };
+type Vendor = { id: string; name: string };
 type ServiceData = {
   service: ServiceStatus;
   guide: { title: string; intro: string; steps: string[] } | null;
-  vendors: Vendor[];
   requests: { id: string; vendorName: string; status: string; statusText: string }[];
   quotes: { vendorName: string; summary: string; sharedAt: string | null }[];
 };
 
 export function ServiceScreen() {
   return (
-    <NeedsLogin reason="Log in to see vendors and ask for quotes.">
+    <NeedsLogin reason="Log in to see your service status and quotes.">
       <ServiceInner />
     </NeedsLogin>
   );
@@ -78,14 +77,12 @@ export function ServiceScreen() {
 function ServiceInner() {
   const { slug = "" } = useParams();
   const { data, error, reload } = useLoad<ServiceData>(`/api/services/${slug}`);
-  const [consentFor, setConsentFor] = useState<Vendor | null>(null);
   const [meeting, setMeeting] = useState(false);
   const [done, setDone] = useState<string | null>(null);
 
   if (error) return <div className="page"><ErrorBox error={error} retry={reload} /></div>;
   if (!data) return <div className="page"><Loading /></div>;
   const s = data.service;
-  const requested = new Set(data.requests.map((r) => r.vendorName));
 
   return (
     <div className="page">
@@ -130,35 +127,12 @@ function ServiceInner() {
         </div>
       )}
 
-      <h2>Trusted vendors</h2>
-      <p className="muted">
-        Vendors checked by Vivaha. Tap “Get a quote” and Vivaha staff will talk to the vendor for you. Vendors only get your details if you say yes.
-      </p>
-      {data.vendors.length === 0 && <p className="muted">No vendors listed yet for this service.</p>}
-      {data.vendors.map((v) => (
-        <div key={v.id} className="card">
-          <div className="row between">
-            <h3>{v.name}</h3>
-            {v.isDemo && <span className="pill demo" title="Sample vendor for testing">Demo</span>}
-          </div>
-          {v.area && <span className="muted small">📍 {v.area}</span>}
-          {v.about && <p>{v.about}</p>}
-          {v.images.length > 0 && (
-            <div className="thumbs">
-              {v.images.map((img) => (
-                <img key={img.id} src={img.url} alt={img.caption ?? `${v.name} sample`} loading="lazy" />
-              ))}
-            </div>
-          )}
-          {requested.has(v.name) ? (
-            <span className="ok small">✓ Quote requested</span>
-          ) : (
-            <button className="btn secondary" onClick={() => setConsentFor(v)}>
-              Get a quote
-            </button>
-          )}
-        </div>
-      ))}
+      <div className="card">
+        <h2>Looking for vendors?</h2>
+        <p>
+          Ask in the chat, for example <i>“Show me {s.name.toLowerCase()} vendors under 1 lakh”</i>. Vivaha shows matching vendors with sample photos and their usual budget, and you can ask for a quote right there.
+        </p>
+      </div>
 
       <div className="card gold">
         <h2>Meet the vendor</h2>
@@ -176,17 +150,6 @@ function ServiceInner() {
         </div>
       )}
 
-      {consentFor && (
-        <ConsentSheet
-          vendor={consentFor}
-          onClose={() => setConsentFor(null)}
-          onDone={(msg) => {
-            setConsentFor(null);
-            setDone(msg);
-            reload();
-          }}
-        />
-      )}
       {meeting && (
         <MeetingSheet
           serviceSlug={slug}
@@ -231,7 +194,7 @@ function PhoneField({ onSaved }: { onSaved: () => void }) {
   );
 }
 
-function ConsentSheet({ vendor, onClose, onDone }: { vendor: Vendor; onClose: () => void; onDone: (msg: string) => void }) {
+export function ConsentSheet({ vendor, onClose, onDone }: { vendor: Vendor; onClose: () => void; onDone: (msg: string) => void }) {
   const { user } = useAuth();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
