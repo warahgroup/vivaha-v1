@@ -6,7 +6,7 @@ import { todayIST } from "../lib/dates";
 import type { AiMessage } from "../ai/provider";
 import { readFacts } from "../memory/store";
 import { sharedQuotes } from "../routes/services";
-import { buildSystem, writingStyle } from "./prompt";
+import { buildSystem, languageNote, writingStyle } from "./prompt";
 
 /** How many recent messages of this chat the AI sees, besides memory and the summary. */
 export const RECENT_MESSAGES = 8;
@@ -119,6 +119,11 @@ export async function buildContext(
     .map((m) => ({ role: m.role, text: m.text }));
   // Providers expect the conversation to start with the user.
   while (history.length && history[0]!.role === "assistant") history.shift();
+  const last = history.at(-1);
+  if (last?.role === "user") {
+    const saved = facts.find((f) => f.scope === "wedding" && f.key === "reply_language")?.value;
+    history[history.length - 1] = { ...last, text: last.text + languageNote(writingStyle(last.text), saved) };
+  }
   /** [v1] in the reply = vendorRefs[0]. */
   const vendorRefs = vendorRows.map((v) => v.id);
   const switchSlugs = service ? [] : svcRows.map((s) => s.slug);

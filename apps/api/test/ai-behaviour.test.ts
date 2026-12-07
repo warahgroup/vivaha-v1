@@ -108,3 +108,28 @@ describe("matching the user's writing style", () => {
     expect(takeVendorTags("**Test Mahal** ([v1]) is a good fit.", ["id1"])).toEqual({ text: "**Test Mahal** is a good fit.", vendorIds: ["id1"] });
   });
 });
+
+describe("small output fixes", () => {
+  it("adds a language reminder after a Thanglish message, only for the model", async () => {
+    const { languageNote } = await import("../src/chat/prompt");
+    expect(languageNote("thanglish", undefined)).toContain("reply in Thanglish");
+    expect(languageNote("english", undefined)).toBe("");
+    expect(languageNote("english", "tamil_script")).toContain("Tamil script");
+    let seen = "";
+    ai.setReply((req) => {
+      seen = req.messages.at(-1)!.text;
+      return "Seri.";
+    });
+    const u = await family();
+    const r = await send(u.cookie, "Enaku decoration venum");
+    expect(seen).toContain("reply in Thanglish");
+    expect(r.json.message.text).toBe("Enaku decoration venum");
+  });
+
+  it("cleans bold tags and invisible characters", async () => {
+    const { takeVendorTags, takeSwitchTag } = await import("../src/chat/vendorCards");
+    const { scrubReply } = await import("../src/chat/prompt");
+    expect(takeVendorTags("- **A** – nice. **[v1]**", ["id1"]).text).toBe("- **A** – nice.");
+    expect(takeSwitchTag(scrubReply("Shall we?\n[​switch:decoration]"), ["decoration"])).toBe("Shall we?\n[switch:decoration]");
+  });
+});

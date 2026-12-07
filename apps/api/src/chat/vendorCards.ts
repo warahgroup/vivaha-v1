@@ -12,9 +12,9 @@ export const MAX_CARDS = 4;
  */
 export function takeVendorTags(text: string, refs: readonly string[]): { text: string; vendorIds: string[] } {
   const ids: string[] = [];
-  // "(...[v2])" or "([v2])" written inline: drop the brackets with the tag.
-  const cleaned = text.replace(/\s*\(\s*\[v(\d{1,3})\]\s*\)|\[v(\d{1,3})\]/gi, (_, a: string | undefined, b: string | undefined) => {
-    const n = a ?? b ?? "";
+  // "([v2])" or "**[v2]**" written inline: drop the brackets or bold marks with the tag.
+  const cleaned = text.replace(/\s*\(\s*\[v(\d{1,3})\]\s*\)|\*\*\s*\[v(\d{1,3})\]\s*\*\*|\[v(\d{1,3})\]/gi, (_, a?: string, b?: string, c?: string) => {
+    const n = a ?? b ?? c ?? "";
     const id = refs[Number(n) - 1];
     if (id && !ids.includes(id) && ids.length < MAX_CARDS) ids.push(id);
     return "";

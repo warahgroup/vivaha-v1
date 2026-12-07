@@ -60,6 +60,13 @@ const STYLE_HINT: Record<WritingStyle, string> = {
 /** Common Tamil words as people type them in English letters. Two hits (or one in a short message) = Thanglish. */
 const THANGLISH = /\b(enaku|enakku|ungalukku|unga|namma|enga|venum|vendum|iruku|irukku|irukanum|irukkanum|irukangala|irukkaangala|iruka|irukka|pannalam|pannanum|pannala|pannunga|panna|kaatunga|kaatu|sollunga|sollu|pesu|kulla|kooda|romba|nalla|illa|illai|enna|epdi|eppadi|evlo|evvalavu|aana|seri|konjam|innum|vera|pidikum|pudikuma|pidichiruku|theriyum|mudiyum|vaanga|ponga|thaan|dhaan|kalyanam|ku|la)\b/gi;
 
+/** Short reminder added after the user's newest message (only in what the model sees), where models follow it best. */
+export function languageNote(style: WritingStyle, saved: unknown): string {
+  const lang = saved === "english" || saved === "thanglish" || saved === "tamil_script" ? saved : style;
+  if (lang === "english") return "";
+  return lang === "thanglish" ? "\n\n(Vivaha: reply in Thanglish, Tamil in English letters.)" : "\n\n(Vivaha: reply in Tamil script.)";
+}
+
 /** Rough guess at how a message is written, so the reply can match it. */
 export function writingStyle(text: string): WritingStyle {
   if (/[\u0B80-\u0BFF]/.test(text)) return "tamil_script";
@@ -119,7 +126,9 @@ export function buildSystem(d: PromptData): string {
 
 /** Safety net on the way out: the model never has vendor numbers, but if it invents one, remove it. */
 export function scrubReply(text: string): string {
-  return text.replace(/(?:\+?91[\s-]?)?[6-9]\d{4}[\s-]?\d{5}\b/g, "[ask Vivaha staff]");
+  return text
+    .replace(/[\u200B-\u200D\u2060\uFEFF]/g, "") // invisible characters can hide tags like [switch:...]
+    .replace(/(?:\+?91[\s-]?)?[6-9]\d{4}[\s-]?\d{5}\b/g, "[ask Vivaha staff]");
 }
 
 /** Canned replies, in plain words, used when the AI is not called. */
