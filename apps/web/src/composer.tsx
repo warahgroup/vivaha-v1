@@ -26,15 +26,15 @@ export function savePending(text: string, chatKey = "assistant") {
   }
 }
 
-/** Is a message waiting to be sent (without taking it)? */
-export function hasPending(): boolean {
+/** The chat a waiting message is for (without taking it), or null. */
+export function pendingChatKey(): string | null {
   try {
     const raw = localStorage.getItem(PENDING_KEY);
-    if (!raw) return false;
-    const p = JSON.parse(raw) as { at?: number };
-    return Boolean(p.at && Date.now() - p.at < PENDING_MAX_AGE_MS);
+    if (!raw) return null;
+    const p = JSON.parse(raw) as { at?: number; chatKey?: string };
+    return p.at && Date.now() - p.at < PENDING_MAX_AGE_MS && p.chatKey && /^(assistant|service:[a-z][a-z0-9_]{1,39})$/.test(p.chatKey) ? p.chatKey : null;
   } catch {
-    return false;
+    return null;
   }
 }
 

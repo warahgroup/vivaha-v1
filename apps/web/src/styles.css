@@ -357,3 +357,12 @@ pre.json { background: var(--bg); border: 1px solid var(--line); border-radius: 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }
+
+/* Formatted AI replies */
+.rt { display: flex; flex-direction: column; gap: 8px; }
+.rt p { margin: 0; }
+.rt .rt-head { font-weight: 650; }
+.rt-list { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
+.rt-list li::marker { color: var(--gold); }
+.msg.assistant .msg-text { white-space: normal; }
+.switch-offer { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }

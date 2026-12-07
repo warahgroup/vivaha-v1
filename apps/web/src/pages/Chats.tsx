@@ -1,15 +1,21 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useParams } from "react-router";
+import { Link, useNavigate, useParams } from "react-router";
 import { ApiError, get, newClientId, post, type Message, type VendorCard } from "../api";
 import { ConsentSheet } from "./Services";
 import { useAuth } from "../auth";
 import { formatWhen, useLoad } from "../hooks";
 import { NeedsLogin } from "../layout";
 import { ErrorBox, Loading, PageHead } from "../ui";
-import { Composer, STARTER_PROMPTS, takePending } from "../composer";
+import { Composer, savePending, STARTER_PROMPTS, takePending } from "../composer";
+import { RichText } from "../richtext";
 import { IconBack, IconCheck, IconPin, IconRetry, Mark } from "../icons";
 
 type ChatItem = { chatKey: string; title: string; lastMessageAt: string | null };
+
+/** One main chat for everyone; a service chat shows up once it has been used (or is open now). */
+function visibleChats(all: ChatItem[], current: string) {
+  return all.filter((c) => c.chatKey === "assistant" || c.lastMessageAt || c.chatKey === current);
+}
 
 export function ChatList() {
   return (
@@ -25,14 +31,14 @@ function ChatListInner() {
     <div className="page">
       <PageHead
         title="Chats"
-        what="Use the main chat for anything. Each service also has its own chat, so details about one service stay together."
+        what="Start with Vivaha Assistant for anything. When you talk about one service, Vivaha offers to open that service's own chat, and it appears here."
       />
       <ErrorBox error={error} retry={reload} />
       {!data ? (
         <Loading />
       ) : (
         <div className="list">
-          {data.chats.map((c, i) => (
+          {visibleChats(data.chats, "").map((c) => (
             <Link key={c.chatKey} to={`/chats/${c.chatKey}`} className="chev">
               <span className="stack" style={{ gap: 0 }}>
                 <b>{c.title}</b>
@@ -85,6 +91,8 @@ function ChatInner() {
   const [requested, setRequested] = useState<Set<string>>(new Set());
   const [quoteDone, setQuoteDone] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
+  const [dismissed, setDismissed] = useState<Set<string>>(new Set());
+  const nav = useNavigate();
   const bottom = useRef<HTMLDivElement>(null);
   const pendingTaken = useRef(false);
 
@@ -175,7 +183,7 @@ function ChatInner() {
     <div className="chat-shell">
       <aside className="chat-side" aria-label="Your chats">
         <h2>Conversations</h2>
-        {(chatList ?? []).map((c) => (
+        {visibleChats(chatList ?? [], chatKey).map((c) => (
           <Link key={c.chatKey} to={`/chats/${c.chatKey}`} className={c.chatKey === chatKey ? "active" : undefined} aria-current={c.chatKey === chatKey ? "page" : undefined}>
             <span>{c.title}</span>
             <span className="when">{c.lastMessageAt ? formatWhen(c.lastMessageAt) : "Not started"}</span>
@@ -240,6 +248,20 @@ function ChatInner() {
               <MessageView
                 key={m.id}
                 m={m}
+                switchOffer={
+                  m.switchTo && i === msgs.length - 1 && !sending && !dismissed.has(m.id)
+                    ? {
+                        name: chatList?.find((c) => c.chatKey === `service:${m.switchTo}`)?.title ?? `${m.switchTo} chat`,
+                        yes: () => {
+                          // Carry the question over, so the service chat answers it straight away.
+                          const q = [...msgs.slice(0, i)].reverse().find((x) => x.role === "user");
+                          if (q) savePending(q.text, `service:${m.switchTo}`);
+                          nav(`/chats/service:${m.switchTo}`);
+                        },
+                        no: () => setDismissed((d) => new Set(d).add(m.id)),
+                      }
+                    : undefined
+                }
                 requested={requested}
                 onQuote={setQuoteFor}
                 onRetry={
@@ -321,7 +343,19 @@ function ChatInner() {
   );
 }
 
-function MessageView({ m, requested, onQuote, onRetry }: { m: Message; requested: Set<string>; onQuote: (v: VendorCard) => void; onRetry?: () => void }) {
+function MessageView({
+  m,
+  requested,
+  onQuote,
+  onRetry,
+  switchOffer,
+}: {
+  m: Message;
+  requested: Set<string>;
+  onQuote: (v: VendorCard) => void;
+  onRetry?: () => void;
+  switchOffer?: { name: string; yes: () => void; no: () => void };
+}) {
   if (m.role === "user") {
     return (
       <div className="msg user">
@@ -349,7 +383,19 @@ function MessageView({ m, requested, onQuote, onRetry }: { m: Message; requested
       </span>
       <div className="body">
         {m.role === "staff" && <div className="small muted">Vivaha team</div>}
-        <div className="msg-text">{m.text}</div>
+        <div className="msg-text">
+          <RichText text={m.text} />
+        </div>
+        {switchOffer && (
+          <div className="switch-offer">
+            <button className="btn small" onClick={switchOffer.yes}>
+              Yes, open {switchOffer.name}
+            </button>
+            <button className="btn small secondary" onClick={switchOffer.no}>
+              No, stay here
+            </button>
+          </div>
+        )}
         {m.vendors && m.vendors.length > 0 && (
           <div className="vendor-cards">
             {m.vendors.map((v) => (

@@ -33,7 +33,6 @@ export function Layout() {
               {t.label}
             </NavLink>
           ))}
-          <NavLink to="/learn">Guides</NavLink>
         </nav>
         {user ? (
           <Link className="iconbtn" to="/notifications" aria-label="Notifications">

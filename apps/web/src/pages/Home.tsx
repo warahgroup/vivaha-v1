@@ -4,7 +4,7 @@ import { patch, type ServiceStatus, type Wedding } from "../api";
 import { useAuth } from "../auth";
 import { formatDate, useLoad } from "../hooks";
 import { ErrorBox, Loading, LoginSheet, StatusPill } from "../ui";
-import { Composer, hasPending, savePending, STARTER_PROMPTS } from "../composer";
+import { Composer, pendingChatKey, savePending, STARTER_PROMPTS } from "../composer";
 import { IconLock, IconPhone, Mark } from "../icons";
 
 type Dash =
@@ -32,7 +32,8 @@ export function Home() {
   if (!data) return null;
   if (!data.hasWedding && data.nextStep === "start_planning") return <Navigate to="/start" replace />;
   // Back from login with a message typed on the landing page: go straight to the chat that sends it.
-  if (data.hasWedding && hasPending()) return <Navigate to="/chats/assistant" replace />;
+  const waiting = data.hasWedding ? pendingChatKey() : null;
+  if (waiting) return <Navigate to={`/chats/${waiting}`} replace />;
   if (!data.hasWedding) return <GuestHome services={data.services} loginFailed={params.get("login") === "failed"} />;
   return <FamilyHome d={data} reload={reload} />;
 }

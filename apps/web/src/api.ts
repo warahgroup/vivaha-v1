@@ -93,5 +93,7 @@ export type Message = {
   status: string;
   createdAt: string;
   clientMsgId?: string;
+  /** Main chat: the service chat Vivaha offers to move to (slug). */
+  switchTo?: string;
   vendors?: VendorCard[];
 };

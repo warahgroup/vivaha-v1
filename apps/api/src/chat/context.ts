@@ -60,7 +60,7 @@ export async function buildContext(
       )
       .orderBy(desc(messages.id))
       .limit(RECENT_MESSAGES + 1),
-    db.select({ name: services.name }).from(services).where(eq(services.active, true)).orderBy(services.sort),
+    db.select({ name: services.name, slug: services.slug }).from(services).where(eq(services.active, true)).orderBy(services.sort),
   ]);
 
   // Notes about the vendors shown, so staff advice ("only weekdays") reaches the AI.
@@ -86,6 +86,7 @@ export async function buildContext(
     today: todayIST(),
     chatTitle: service ? `${service.name} chat` : "Main Vivaha assistant chat (all services)",
     serviceNames: svcRows.map((s) => s.name),
+    switchTargets: service ? undefined : svcRows.map((s) => ({ slug: s.slug, name: s.name })),
     weddingFacts: facts.filter((f) => f.scope === "wedding"),
     serviceFacts: facts.filter((f) => f.scope !== "wedding"),
     serviceStatuses: statusRows.map((s) => ({ name: s.name, label: SERVICE_STATUS_LABELS[s.status].label })),
@@ -111,5 +112,6 @@ export async function buildContext(
   while (history.length && history[0]!.role === "assistant") history.shift();
   /** [v1] in the reply = vendorRefs[0]. */
   const vendorRefs = vendorRows.map((v) => v.id);
-  return { system, history, vendorRefs };
+  const switchSlugs = service ? [] : svcRows.map((s) => s.slug);
+  return { system, history, vendorRefs, switchSlugs };
 }

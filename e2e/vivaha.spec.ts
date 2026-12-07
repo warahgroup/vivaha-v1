@@ -99,3 +99,41 @@ test("Every family screen loads without errors and without sideways scrolling", 
   }
   expect(errors).toEqual([]);
 });
+
+test("Guides live in More, and a guide question opens the service chat with that question", async ({ page }) => {
+  await demoLogin(page, "family");
+  await page.goto("/more");
+  await expect(page.getByRole("heading", { name: "Wedding guides" })).toBeVisible();
+  await page.locator(".tiles a.tile").filter({ hasText: "Decoration" }).first().click();
+  await page.waitForURL(/\/learn\/decoration/);
+  const ask = page.locator(".card.gold");
+  await expect(ask.getByRole("heading", { name: "Ask Vivaha" })).toBeVisible();
+  const q = (await ask.locator(".prompt").first().textContent())!.trim();
+  await ask.locator(".prompt").first().click();
+  await page.waitForURL(/\/chats\/service:decoration/);
+  await expect(page.locator(".msg.user .msg-text").last()).toHaveText(q);
+  await expect(page.locator(".msg.assistant").last()).toBeVisible();
+  await noSideScroll(page);
+});
+
+test("The main chat asks before switching to a service chat", async ({ page }) => {
+  await demoLogin(page, "family");
+  await page.goto("/chats/assistant");
+  await page.locator(".msg").first().waitFor();
+  await page.getByLabel("Your message").fill("We need ideas for the DJ at the reception");
+  await page.getByRole("button", { name: "Send message" }).click();
+  const offer = page.locator(".switch-offer").last();
+  await expect(offer).toBeVisible();
+  await expect(page.locator(".msg.assistant").last().locator(".msg-text")).not.toContainText("[switch");
+  // Saying no keeps the family in the main chat.
+  await offer.getByRole("button", { name: "No, stay here" }).click();
+  await expect(page.locator(".switch-offer")).toHaveCount(0);
+  await expect(page).toHaveURL(/\/chats\/assistant/);
+  // Asking again and saying yes opens the DJ chat with the question carried over.
+  await page.getByLabel("Your message").fill("Which DJ suits a Thanjavur reception?");
+  await page.getByRole("button", { name: "Send message" }).click();
+  await page.locator(".switch-offer").last().getByRole("button", { name: /Yes, open/ }).click();
+  await page.waitForURL(/\/chats\/service:dj/);
+  await expect(page.locator(".msg.user .msg-text").last()).toHaveText("Which DJ suits a Thanjavur reception?");
+  await noSideScroll(page);
+});

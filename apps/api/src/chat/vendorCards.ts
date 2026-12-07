@@ -83,3 +83,23 @@ export function messageVendorIds(json: string | null | undefined): string[] {
     return [];
   }
 }
+
+/**
+ * Main chat only: the AI ends a reply with [switch:decoration] when it asks whether to move
+ * to that service's chat. Keep only the last valid tag (a known service), normalised to the
+ * end of the text so the app can show a "Yes, switch" button. Unknown slugs are dropped.
+ */
+export function takeSwitchTag(text: string, slugs: readonly string[]): string {
+  let slug: string | null = null;
+  const cleaned = text.replace(/\[switch:([a-z][a-z0-9_]{1,39})\]/gi, (_, s: string) => {
+    if (slugs.includes(s.toLowerCase())) slug = s.toLowerCase();
+    return "";
+  }).trim();
+  return slug ? `${cleaned}\n[switch:${slug}]` : cleaned;
+}
+
+/** Split a stored reply into the text the family reads and the service it offers to switch to. */
+export function splitSwitchTag(text: string): { text: string; switchTo: string | null } {
+  const m = /\n?\[switch:([a-z][a-z0-9_]{1,39})\]\s*$/.exec(text);
+  return m ? { text: text.slice(0, m.index).trimEnd(), switchTo: m[1]! } : { text, switchTo: null };
+}

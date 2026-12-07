@@ -21,6 +21,10 @@ export const demoProvider: AiProvider = {
       const tags = blockLines(req.system, "VENDORS").map((l) => /\[(v\d+)\]/.exec(l)?.[1]).filter(Boolean).slice(0, 3);
       if (tags.length) parts.push(`Here are some vendors you can look at:\n${tags.map((t) => `[${t}]`).join("\n")}`);
     }
+    // Main chat: offer the matching service chat, like the real AI does with [switch:slug].
+    const slugs = /Slugs: ([^\n]*)\.$/m.exec(req.system)?.[1]?.split(", ").map((p) => p.split("=")) ?? [];
+    const hit = slugs.find(([name, slug]) => name && slug && new RegExp(`\\b(${esc(name)}|${esc(slug)})`, "i").test(last));
+    if (hit) parts.push(`Shall I move you to the ${hit[0]} chat, so its details stay together?\n[switch:${hit[1]}]`);
     return ok(parts.join("\n\n"));
   },
 };
@@ -49,3 +53,5 @@ function demoExtract(input: string) {
   if (like && chat) facts.push({ scope: chat, key: "liked_samples", op: "add", value: like[1]!.trim() });
   return facts;
 }
+
+const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");

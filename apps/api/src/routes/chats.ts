@@ -7,7 +7,7 @@ import { AiBusyError } from "../ai/provider";
 import { requireUser } from "../auth/middleware";
 import { buildContext } from "../chat/context";
 import { CANNED, scrubReply } from "../chat/prompt";
-import { loadVendorCards, messageVendorIds, takeVendorTags, type VendorCard } from "../chat/vendorCards";
+import { loadVendorCards, messageVendorIds, splitSwitchTag, takeSwitchTag, takeVendorTags, type VendorCard } from "../chat/vendorCards";
 import type { Db } from "../db/client";
 import { adminAlerts, chats, messages, services } from "../db/schema";
 import { fail } from "../lib/errors";
@@ -25,10 +25,12 @@ type ChatRow = typeof chats.$inferSelect;
 
 export function publicMessage(m: MessageRow, cards?: Map<string, VendorCard>) {
   const vendorCards = cards ? messageVendorIds(m.vendorIdsJson).flatMap((id) => cards.get(id) ?? []) : [];
+  const sw = m.role === "assistant" ? splitSwitchTag(m.text) : { text: m.text, switchTo: null };
   return {
     id: m.id,
     role: m.role,
-    text: m.text,
+    text: sw.text,
+    ...(sw.switchTo ? { switchTo: sw.switchTo } : {}),
     status: m.aiStatus,
     createdAt: m.createdAt.toISOString(),
     // The family's own id for the message: lets the app retry an unanswered one after a refresh.
@@ -239,7 +241,7 @@ export const chatRoutes = new Hono<AppEnv>()
         replyText = CANNED.blocked;
         status = "refused";
       } else {
-        const tagged = takeVendorTags(scrubReply(out.text), ctx.vendorRefs);
+        const tagged = takeVendorTags(takeSwitchTag(scrubReply(out.text), ctx.switchSlugs), ctx.vendorRefs);
         replyText = tagged.text || CANNED.blocked;
         vendorIds = tagged.vendorIds;
       }
