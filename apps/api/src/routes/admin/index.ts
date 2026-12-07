@@ -2,16 +2,20 @@ import { and, eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
 import { SERVICE_STATUSES, SERVICE_STATUS_LABELS } from "@vivaha/shared";
-import { requireAdmin } from "../auth/middleware";
-import { notifications, services, weddingServices, weddings } from "../db/schema";
-import { auditQuery } from "../lib/audit";
-import { fail } from "../lib/errors";
-import type { AppEnv } from "../types";
+import { requireAdmin } from "../../auth/middleware";
+import { notifications, services, weddingServices, weddings } from "../../db/schema";
+import { auditQuery } from "../../lib/audit";
+import { fail } from "../../lib/errors";
+import type { AppEnv } from "../../types";
+import { adminCustomerRoutes } from "./customers";
+import { adminManageRoutes } from "./manage";
 
 /** Every /api/admin route sits behind requireAdmin. More screens are added in step 6. */
 export const adminRoutes = new Hono<AppEnv>()
   .use("*", requireAdmin)
   .get("/ping", (c) => c.json({ ok: true, admin: c.get("user")!.email }))
+  .route("/", adminCustomerRoutes)
+  .route("/", adminManageRoutes)
 
   /** Change a service status. Only admins can; the user gets a notification. */
   .patch("/weddings/:weddingId/services/:slug", async (c) => {
