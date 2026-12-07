@@ -1,0 +1,23 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "vivaha-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      // Filled in after `wrangler d1 create vivaha` on warah's account.
+      "database_name": "vivaha",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "vars": {
+    "APP_ENV": "development"
+  }
+  // Secrets (never in this file): BOOTSTRAP_ADMIN_EMAIL, GOOGLE_CLIENT_ID,
+  // GOOGLE_CLIENT_SECRET, BETTER_AUTH_SECRET, GEMINI_API_KEY, TURNSTILE_SECRET.
+  // Set with `wrangler secret put NAME`, or in .dev.vars for local dev.
+}

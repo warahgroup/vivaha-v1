@@ -1,0 +1,31 @@
+{
+  "name": "@vivaha/api",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "typecheck": "tsc -p .",
+    "test": "vitest run",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate:local": "wrangler d1 migrations apply vivaha --local",
+    "db:migrate:remote": "wrangler d1 migrations apply vivaha --remote",
+    "db:seed-demo:local": "wrangler d1 execute vivaha --local --file=seed/demo.sql",
+    "db:seed-demo:remote": "wrangler d1 execute vivaha --remote --file=seed/demo.sql"
+  },
+  "dependencies": {
+    "@vivaha/shared": "workspace:*",
+    "drizzle-orm": "^0.45.4",
+    "hono": "^4.13.23",
+    "ulidx": "^2.4.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "^1.10.4",
+    "@cloudflare/workers-types": "^5.20261203.1",
+    "drizzle-kit": "^0.31.11",
+    "typescript": "^5.9.3",
+    "vitest": "~4.1.12",
+    "wrangler": "^4.171.1"
+  }
+}
