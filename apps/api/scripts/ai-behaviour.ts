@@ -4,7 +4,7 @@
 // The vendors below are test fixtures that exist only in this script. Keys come from the
 // environment and are never printed.
 import { writeFileSync } from "node:fs";
-import { buildSystem, type PromptData } from "../src/chat/prompt";
+import { buildSystem, writingStyle, type PromptData } from "../src/chat/prompt";
 
 const MODEL = process.env.GROQ_MODEL || "openai/gpt-oss-120b";
 const OUT = process.argv[2] ?? "ai-behaviour.md";
@@ -150,7 +150,7 @@ async function main() {
         summary: s.summary ?? null,
         requests: [],
         quotes: [],
-        turn: { firstReply: !s.summary && !history.some((m) => m.role === "assistant"), lastEndedWithQuestion: /[?？]\s*$/.test(lastReply.replace(/\[(v\d+|switch:[a-z_]+)\]/g, "").trim()) },
+        turn: { userStyle: writingStyle(turn), firstReply: !s.summary && !history.some((m) => m.role === "assistant"), lastEndedWithQuestion: /[?？]\s*$/.test(lastReply.replace(/\[(v\d+|switch:[a-z_]+)\]/g, "").trim()) },
       });
       const r = await ask(system, history);
       history.push({ role: "assistant", text: r.text });

@@ -6,7 +6,7 @@ import { todayIST } from "../lib/dates";
 import type { AiMessage } from "../ai/provider";
 import { readFacts } from "../memory/store";
 import { sharedQuotes } from "../routes/services";
-import { buildSystem } from "./prompt";
+import { buildSystem, writingStyle } from "./prompt";
 
 /** How many recent messages of this chat the AI sees, besides memory and the summary. */
 export const RECENT_MESSAGES = 8;
@@ -94,6 +94,7 @@ export async function buildContext(
       .filter((f) => f.scope !== "wedding")
       .map((f) => ({ key: f.key, value: f.value, serviceName: service ? undefined : (svcName.get(f.scope) ?? f.scope) })),
     turn: {
+      userStyle: writingStyle(recent.find((m) => m.role === "user")?.text ?? ""),
       firstReply: !chat.summaryText && !recent.some((m) => m.role === "assistant"),
       lastEndedWithQuestion: /[?？]\s*$/.test(recent.find((m) => m.role === "assistant")?.text.replace(/\[(v\d+|switch:[a-z_]+)\]/g, "").trim() ?? ""),
     },

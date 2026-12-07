@@ -83,3 +83,28 @@ describe("how Vivaha talks", () => {
     expect(system).not.toContain("traditional");
   });
 });
+
+describe("matching the user's writing style", () => {
+  it("tells English, Thanglish and Tamil script apart", async () => {
+    const { writingStyle } = await import("../src/chat/prompt");
+    expect(writingStyle("Show me some decoration options.")).toBe("english");
+    expect(writingStyle("Sari draping options")).toBe("english");
+    expect(writingStyle("Enaku traditional decoration venum.")).toBe("thanglish");
+    expect(writingStyle("Budget 5 lakhs kulla irukanum.")).toBe("thanglish");
+    expect(writingStyle("Thanjavur la vendors irukangala?")).toBe("thanglish");
+    expect(writingStyle("Innum vera options iruka?")).toBe("thanglish");
+    expect(writingStyle("Our wedding is in Feb, but mahal innum book pannala. Enna pannalam?")).toBe("thanglish");
+    expect(writingStyle("எங்கள் திருமணத்திற்கு அலங்காரம் வேண்டும்.")).toBe("tamil_script");
+  });
+
+  it("names the style in the prompt unless a reply language is saved", () => {
+    const t = { firstReply: false, lastEndedWithQuestion: false, userStyle: "thanglish" as const };
+    expect(buildSystem({ ...base, weddingFacts: [], turn: t })).toContain("reply in Thanglish");
+    expect(buildSystem({ ...base, weddingFacts: [{ key: "reply_language", value: "english" }], turn: t })).not.toContain("reply in Thanglish");
+  });
+
+  it("removes a vendor tag written inside brackets", async () => {
+    const { takeVendorTags } = await import("../src/chat/vendorCards");
+    expect(takeVendorTags("**Test Mahal** ([v1]) is a good fit.", ["id1"])).toEqual({ text: "**Test Mahal** is a good fit.", vendorIds: ["id1"] });
+  });
+});

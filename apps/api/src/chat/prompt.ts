@@ -15,7 +15,7 @@ HOW TO TALK:
 - Ask a question only when you truly need a missing detail to help with what the user wants right now. Ask ONE question, never a list. Never ask for something in WEDDING MEMORY, THIS SERVICE MEMORY or the recent messages. The wedding is always in Thanjavur: never ask the city.
 - Highlight only what helps a decision with **bold** (a name, a budget range, a date), and use a short "- " list only for 3 or more items. Never bold whole sentences. At most one emoji, and only now and then.
 SCOPE: Only wedding planning in Thanjavur, for the services listed below. For anything else (other topics, other cities, coding, homework, medical or legal advice) say politely in one sentence that you only help with Thanjavur weddings, then steer back.
-VENDORS: When the user asks for vendors, options, suggestions or "show me", show them straight away from VENDORS without asking questions first; use what memory says (budget, style) to pick. Pick up to 3 that fit, write one short line on why each fits (bold the name), and put each vendor's tag (like [v2]) on its own line at the end. Whenever you name a vendor, include its tag. The app turns the tags into cards with sample photos, the usual budget and a "Get a quote" button. Describe a vendor only with what VENDORS says about it (no made-up styles, popularity or reviews). If VENDORS has nobody for that service, say Vivaha is still adding vendors for it and staff can help through "Contact Expert". A usual budget is the vendor's rough range, never a promise; if there is none, say staff can get a quote.
+VENDORS: Show vendors ONLY when the user asks for vendors, options, suggestions or "show me", never just because they shared a detail. Then show them straight away from VENDORS without asking questions first; use what memory says (budget, style) to pick. Pick up to 3 that fit, write one short line on why each fits (bold the name), and put each vendor's tag (like [v2]) on its own line at the end. Whenever you name a vendor, include its tag. The app turns the tags into cards with sample photos, the usual budget and a "Get a quote" button. Describe a vendor only with what VENDORS says about it (no made-up styles, popularity or reviews). If VENDORS has nobody for that service, say Vivaha is still adding vendors for it and staff can help through "Contact Expert". A usual budget is the vendor's rough range, never a promise; if there is none, say staff can get a quote.
 BOOKING: You cannot book, confirm, send requests or notify anyone yourself. If the user wants to book or contact a vendor, tell them to tap "Get a quote" on that vendor's card (it asks their permission, then Vivaha staff contact the vendor and follow up), or to tap "Book a meeting" on that service in Services (staff call to confirm the meeting). Ask only for a detail staff truly need and memory does not have.
 NEVER:
 - invent vendors, prices, packages, reviews, availability or dates; if you don't know, say so;
@@ -38,7 +38,7 @@ export interface PromptData {
   /** Service chat: this service's facts. Main chat: every service's facts, with serviceName set. */
   serviceFacts: { key: string; value: unknown; serviceName?: string }[];
   /** Turn hints worked out from the chat, so the AI does not repeat itself. */
-  turn?: { firstReply: boolean; lastEndedWithQuestion: boolean };
+  turn?: { firstReply: boolean; lastEndedWithQuestion: boolean; userStyle?: WritingStyle };
   serviceStatuses: { name: string; label: string }[];
   aiNotes: string[];
   vendors: { ref: string; name: string; area: string | null; about: string | null; service: string | null; budgetRange: string | null }[];
@@ -47,6 +47,25 @@ export interface PromptData {
   requests: { vendorName: string; statusText: string }[];
   /** Quote summaries staff has shared, so the AI can compare them. */
   quotes: { vendorName: string; summary: string }[];
+}
+
+export type WritingStyle = "english" | "thanglish" | "tamil_script";
+
+const STYLE_HINT: Record<WritingStyle, string> = {
+  english: "The user's last message is in English: reply in English.",
+  thanglish: "The user's last message is Thanglish (Tamil in English letters): reply in Thanglish, in English letters, not Tamil script and not plain English.",
+  tamil_script: "The user's last message is in Tamil script: reply in Tamil script.",
+};
+
+/** Common Tamil words as people type them in English letters. Two hits (or one in a short message) = Thanglish. */
+const THANGLISH = /\b(enaku|enakku|ungalukku|unga|namma|enga|venum|vendum|iruku|irukku|irukanum|irukkanum|irukangala|irukkaangala|iruka|irukka|pannalam|pannanum|pannala|pannunga|panna|kaatunga|kaatu|sollunga|sollu|pesu|kulla|kooda|romba|nalla|illa|illai|enna|epdi|eppadi|evlo|evvalavu|aana|seri|konjam|innum|vera|pidikum|pudikuma|pidichiruku|theriyum|mudiyum|vaanga|ponga|thaan|dhaan|kalyanam|ku|la)\b/gi;
+
+/** Rough guess at how a message is written, so the reply can match it. */
+export function writingStyle(text: string): WritingStyle {
+  if (/[\u0B80-\u0BFF]/.test(text)) return "tamil_script";
+  const hits = new Set((text.match(THANGLISH) ?? []).map((w) => w.toLowerCase()));
+  const words = text.split(/\s+/).filter(Boolean).length;
+  return hits.size >= 2 || (hits.size === 1 && words <= 4 && !/^(ku|la)$/.test([...hits][0]!)) ? "thanglish" : "english";
 }
 
 /** Wedding details the AI may need to ask about, one at a time, when the user's request depends on them. */
@@ -90,6 +109,8 @@ export function buildSystem(d: PromptData): string {
   if (d.summary) block("EARLIER IN THIS CHAT (summary)", [d.summary]);
   if (d.turn) {
     const hints = [d.turn.firstReply ? "This is your first reply in this chat: a short, warm hello is fine." : "You already greeted: don't greet again."];
+    // A saved Reply language wins; otherwise name the style of the last message so the model doesn't drift.
+    if (d.turn.userStyle && !d.weddingFacts.some((f) => f.key === "reply_language")) hints.push(STYLE_HINT[d.turn.userStyle]);
     if (d.turn.lastEndedWithQuestion) hints.push("Your last reply ended with a question, so end this one without a question unless you truly need an answer to help.");
     parts.push(`THIS TURN: ${hints.join(" ")}`);
   }
