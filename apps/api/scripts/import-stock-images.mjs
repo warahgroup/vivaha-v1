@@ -28,17 +28,31 @@ const have = new Set(d1("SELECT id FROM job_runs WHERE id LIKE 'stock:%'").map((
 const todo = images.filter((i) => !have.has(i.slug));
 console.log(`${images.length} example photos listed, ${todo.length} to import.`);
 
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+/** Wikimedia asks bots to go slowly: wait between calls and back off when told "too many requests". */
+async function politeFetch(url) {
+  for (let attempt = 0; attempt < 5; attempt++) {
+    await sleep(attempt === 0 ? 1500 : 10_000 * attempt);
+    const r = await fetch(url, { headers: { "user-agent": UA } });
+    if (r.status !== 429 && r.status !== 503) return r;
+    console.log(`  Wikimedia busy (${r.status}), waiting...`);
+  }
+  throw new Error("Wikimedia kept saying too many requests");
+}
+
 const added = [];
 for (const it of todo) {
   try {
     const api = `https://commons.wikimedia.org/w/api.php?action=query&titles=${encodeURIComponent("File:" + it.title)}&prop=imageinfo&iiprop=url|size|extmetadata&iiextmetadatafilter=LicenseShortName|Artist&iiurlwidth=1600&format=json`;
-    const page = Object.values((await (await fetch(api, { headers: { "user-agent": UA } })).json()).query.pages)[0];
+    const meta = await politeFetch(api);
+    if (!meta.ok) throw new Error(`Commons ${meta.status}`);
+    const page = Object.values((await meta.json()).query.pages)[0];
     const info = page?.imageinfo?.[0];
     if (!info) throw new Error("not found on Commons");
     const licence = info.extmetadata?.LicenseShortName?.value ?? "";
     if (!ALLOWED.test(licence)) throw new Error(`licence not allowed: ${licence || "unknown"}`);
     const author = (info.extmetadata?.Artist?.value ?? "").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim().slice(0, 80) || "Unknown";
-    const img = await fetch(info.thumburl ?? info.url, { headers: { "user-agent": UA } });
+    const img = await politeFetch(info.thumburl ?? info.url);
     if (!img.ok) throw new Error(`download ${img.status}`);
     const bytes = new Uint8Array(await img.arrayBuffer());
     const ts = String(Math.floor(Date.now() / 1000));
