@@ -50,7 +50,7 @@ describe("gemini provider", () => {
   it("asks Gemini 3 models for low thinking, and older models for nothing", async () => {
     const bodies: Record<string, unknown> = {};
     vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
-      bodies[url.split("/models/")[1]] = JSON.parse(String(init.body)).generationConfig.thinkingConfig;
+      bodies[url.split("/models/")[1] ?? ""] = JSON.parse(String(init.body)).generationConfig.thinkingConfig;
       return ok("x");
     });
     await geminiProvider({ ...cfg, chatModel: "gemini-3.6-flash" }).generate(req);
