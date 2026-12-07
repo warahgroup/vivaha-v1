@@ -22,7 +22,7 @@ export function getAi(env: Env): AiProvider {
   if ((env.AI_PROVIDER ?? "gemini") !== "gemini") throw new ConfigError(`Unknown AI_PROVIDER ${env.AI_PROVIDER}`);
   return geminiProvider({
     apiKey: requireSecret(env, "GEMINI_API_KEY"),
-    chatModel: env.AI_CHAT_MODEL ?? "gemini-3.6-flash",
+    chatModel: env.AI_CHAT_MODEL ?? "gemini-3.5-flash-lite",
     lightModel: env.AI_LIGHT_MODEL ?? "gemini-3.5-flash-lite",
     gatewayBase: env.AI_GATEWAY_BASE || undefined,
   });

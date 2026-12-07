@@ -6,7 +6,9 @@ import { appendFileSync } from "node:fs";
 const key = process.env.GEMINI_API_KEY;
 const out = process.env.GITHUB_OUTPUT;
 const uniq = (xs) => [...new Set(xs.filter(Boolean))];
-const chatList = uniq([process.env.WANT_CHAT, "gemini-3.6-flash", "gemini-3.5-flash", "gemini-3.6-flash-lite", "gemini-3.5-flash-lite"]);
+// Flash-Lite first: on the free plan the bigger Flash models run out of quota (429) or stall
+// for 45 s+, while Flash-Lite answers in about a second (measured 2026-12-07 with "Diagnose AI").
+const chatList = uniq([process.env.WANT_CHAT, "gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-3.5-flash"]);
 const lightList = uniq([process.env.WANT_LIGHT, "gemini-3.5-flash-lite", "gemini-3.6-flash-lite", "gemini-3.5-flash"]);
 
 function write(chat, light) {
@@ -27,7 +29,8 @@ async function works(model) {
     body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: "Reply with OK" }] }], generationConfig: { maxOutputTokens: 5 } }),
   });
   const body = await r.text();
-  if (r.ok || r.status === 429) return { ok: true, status: r.status };
+  // 429/503 = exists but busy right now.
+  if (r.ok || r.status === 429 || r.status === 503) return { ok: true, status: r.status };
   if (r.status === 400 && /API_KEY_INVALID|API key not valid/i.test(body)) {
     console.log("::error::Google says the GEMINI_API_KEY is not valid. Please create a new key and update the GitHub secret.");
     process.exit(1);
